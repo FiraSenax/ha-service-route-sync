@@ -10,7 +10,7 @@ Eine Home-Assistant-Integration, die Zielnetze ausgewählter Spiele und Dienste 
 
 **Vorschau ist standardmäßig aktiv.** Controller-Zugriff, Router-Schreibvorgänge und Wiederherstellung sind automatisiert mit simuliertem Backend getestet. Diese Version muss vor automatischen Schreibzugriffen noch am eigenen Controller geprüft werden.
 
-**Version 0.6.0 benötigt Home Assistant ab 2026.11.0 und verwendet Konfigurationsschema 2.1.** Vor dem Upgrade von 0.5.1 zuerst HA aktualisieren. Bestehende Einträge mit diesem Schema behalten Einstellungen und Verlauf. Neue Installationen verwenden den Einrichtungsdialog; automatische Upgrades älterer experimenteller Schemata werden nicht unterstützt. Details stehen unter [Konfiguration und Updates](docs/CONFIGURATION.md).
+**Version 0.6.1 benötigt Home Assistant ab 2026.12.2.** Installiere zuerst das [Sicherheitsupdate für Home Assistant](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/). Bestehende Einträge mit Konfigurationsschema 2.1 behalten ihre Einstellungen und ihren Verlauf. Um alle Funktionen zu pausieren, deaktiviere den Eintrag in Home Assistant. Details stehen unter [Konfiguration und Updates](docs/CONFIGURATION.md).
 
 Das Projekt befindet sich in einer frühen Community-Phase. Automatisierte Prüfungen und eine reale Installation belegen das dokumentierte Verhalten; eine breitere Kompatibilitätsmatrix für HA-, Controller- und Firmware-Versionen steht noch aus. Der [Validierungsbericht](docs/VALIDATION.md) nennt die genauen Testumgebungen und offenen Punkte.
 
@@ -57,7 +57,7 @@ keinen zuletzt gültigen Client-Snapshot.
 
 ## Installation
 
-HACS deklariert Home Assistant **2026.11.0** als Mindestversion. CI testet bei jedem Lauf die angegebene Mindestversion und das neueste stabile Home-Assistant-Release; die Live-Prüfung erfolgte mit **2026.10.3**. Routen und Controller-Beobachtungen benötigen einen erreichbaren UniFi-OS-Controller mit den [dokumentierten Kompatibilitäts-Endpunkten](docs/CONFIGURATION.md#unifi-connection). Die Einrichtung erfolgt ausschließlich mit einem eigenen lokalen Network-API-Schlüssel. Benötigte Zugriffe und Grenzen der Rechtevergabe stehen unter [Berechtigungen](docs/PERMISSIONS.md). Für Beobachtung werden nur Lesezugriffe benötigt; Routenänderungen brauchen zusätzlich Updates vorhandener Routen. Ein separater Schlüssel ist nicht automatisch auf diese Rechte beschränkt: Entscheidend ist, welche Beschränkungen die eingesetzte UniFi-Version tatsächlich durchsetzt.
+HACS deklariert Home Assistant **2026.12.2** als Mindestversion. CI testet bei jedem Lauf die angegebene Mindestversion und das neueste stabile Home-Assistant-Release; die Live-Prüfung erfolgte mit **2026.10.3**. Routen und Controller-Beobachtungen benötigen einen erreichbaren UniFi-OS-Controller mit den [dokumentierten Kompatibilitäts-Endpunkten](docs/CONFIGURATION.md#unifi-connection). Die Einrichtung erfolgt ausschließlich mit einem eigenen lokalen Network-API-Schlüssel. Benötigte Zugriffe und Grenzen der Rechtevergabe stehen unter [Berechtigungen](docs/PERMISSIONS.md). Für Beobachtung werden nur Lesezugriffe benötigt; Routenänderungen brauchen zusätzlich Updates vorhandener Routen. Ein separater Schlüssel ist nicht automatisch auf diese Rechte beschränkt: Entscheidend ist, welche Beschränkungen die eingesetzte UniFi-Version tatsächlich durchsetzt.
 
 1. HACS öffnen und nach **Service Route Sync** suchen. Die Integration ist im HACS-Standardkatalog verfügbar.
 2. **Service Route Sync** herunterladen und HA neu starten.
@@ -109,7 +109,7 @@ Aktive IPv6-Policy-Steuerung und weitere Host-Beobachter sind getrennte, ausdrü
 
 ## Entwicklung
 
-Python **ab 3.14.2 innerhalb der 3.14-Reihe** entspricht der Vorgabe von Home Assistant 2026.11.0. CI verwendet die von der jeweiligen HA-Version benötigte Python-Reihe mit ihrem neuesten Patch sowie Node.js 26 LTS. Lokale Testabhängigkeiten stehen in `requirements-test.txt` und `requirements-browser.txt`; Dependabot prüft sie wöchentlich. [Kompatibilitätstests und Veröffentlichung](docs/RELEASING.md) beschreibt die Release-Prüfungen und täglichen Mindest-/Latest-Tests.
+Python **ab 3.14.2 innerhalb der 3.14-Reihe** entspricht der Vorgabe von Home Assistant 2026.12.2. CI verwendet die von der jeweiligen HA-Version benötigte Python-Reihe mit ihrem neuesten Patch sowie Node.js 26 LTS. Lokale Testabhängigkeiten stehen in `requirements-test.txt` und `requirements-browser.txt`; Dependabot prüft sie wöchentlich. [Kompatibilitätstests und Veröffentlichung](docs/RELEASING.md) beschreibt die Release-Prüfungen und täglichen Mindest-/Latest-Tests.
 
 Die HA-Einrichtung und die WLAN-Historienkarte sind auf Englisch und Deutsch
 übersetzt. Weitere

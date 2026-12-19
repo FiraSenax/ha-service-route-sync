@@ -10,7 +10,7 @@ Service Route Sync keeps the destination IP prefixes of selected games and cloud
 
 **Route changes start in preview mode.** Controller access and route write/restore paths have automated tests with simulated backends. This release still requires live validation in your setup before automatic writes.
 
-**Release 0.6.0 requires Home Assistant 2026.11.0 or newer and uses configuration schema 2.1.** Update HA before upgrading from 0.5.1. Existing entries on that schema keep their settings and history. New installations use the setup flow; automatic upgrades from older experimental schemas are not supported. See [configuration and updates](docs/CONFIGURATION.md).
+**Release 0.6.1 requires Home Assistant 2026.12.2 or newer.** Install the [Home Assistant security update](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/) first. Existing entries on configuration schema 2.1 keep their settings and history. To pause all features, disable the entry in Home Assistant. See [configuration and updates](docs/CONFIGURATION.md) for supported upgrades.
 
 The project is at an early community-release stage. Automated checks and one live installation provide evidence for the documented behavior; a broader HA/controller/firmware compatibility matrix is still needed. The [validation record](docs/VALIDATION.md) lists exact test environments and remaining work.
 
@@ -49,7 +49,7 @@ For monitored clients, **Connection type** reports wired, Wi-Fi, or disconnected
 
 ## Installation
 
-HACS declares Home Assistant **2026.11.0** as the minimum. CI tests the declared minimum and the latest stable Home Assistant release on every run; the live check used **2026.10.3**. Routing and controller observations require a reachable UniFi OS controller with the [documented compatibility endpoints](docs/CONFIGURATION.md#unifi-connection) and a dedicated local Network API key. Required operations and controller permission limits are documented in [Permissions](docs/PERMISSIONS.md).
+HACS declares Home Assistant **2026.12.2** as the minimum. CI tests the declared minimum and the latest stable Home Assistant release on every run; the live check used **2026.10.3**. Routing and controller observations require a reachable UniFi OS controller with the [documented compatibility endpoints](docs/CONFIGURATION.md#unifi-connection) and a dedicated local Network API key. Required operations and controller permission limits are documented in [Permissions](docs/PERMISSIONS.md).
 
 1. Open HACS and search for **Service Route Sync**. The integration is available in the default HACS catalog.
 2. Download **Service Route Sync** and restart Home Assistant.
@@ -101,7 +101,7 @@ The Home Assistant setup and entities include complete English (`en`) and German
 
 ## Development
 
-Use Python **3.14.2 or newer in the 3.14 series**, as required by Home Assistant 2026.11.0. CI selects each HA release's required Python series and its latest patch, plus Node.js 26 LTS. Local test dependencies are pinned in `requirements-test.txt` and `requirements-browser.txt`; Dependabot checks them weekly. See [compatibility checks and publishing](docs/RELEASING.md) for the release gates and daily minimum/latest tests.
+Use Python **3.14.2 or newer in the 3.14 series**, as required by Home Assistant 2026.12.2. CI selects each HA release's required Python series and its latest patch, plus Node.js 26 LTS. Local test dependencies are pinned in `requirements-test.txt` and `requirements-browser.txt`; Dependabot checks them weekly. See [compatibility checks and publishing](docs/RELEASING.md) for the release gates and daily minimum/latest tests.
 
 ```sh
 python3.14 -m venv .venv

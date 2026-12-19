@@ -1,6 +1,19 @@
 # Validation and compatibility
 
-## Current CI configuration and 0.6.0 preparation (2026-11-15)
+## Release 0.6.1 preparation (2026-12-19)
+
+The HACS minimum is **2026.12.2**. The latest stable release resolved during
+preparation was **2026.12.3**. Each passed 211 unit, 52 gateway and 186 HA
+tests on Python 3.14.11 locally. The six frontend tests and the synthetic
+Chromium scenario also passed. The options tests cover clearing routes while
+retaining Wi-Fi, reloading the entry and rejecting the last feature's removal.
+
+Both installations reported four orjson advisories. The [audit check](RELEASING.md#compatibility-checks)
+verified the patched JSON imports in each environment. These results cover
+automated tests with simulated peers. The last documented live deployment
+remains 0.5.1 on HA 2026.10.3.
+
+## Release 0.6.0 preparation (2026-11-15)
 
 The [release and compatibility workflow](RELEASING.md) resolves the exact
 minimum from `hacs.json` and the latest stable HA release on every run and daily.
@@ -8,7 +21,7 @@ Both run the unit, gateway and HA runtime suites plus installed-dependency audit
 The Python series follows each HA release's own requirement. The local development
 pin and the earlier evidence below remain dated snapshots.
 
-CI currently selects Home Assistant **2026.11.0** (minimum) and **2026.11.1** (latest),
+At the time, CI selected Home Assistant **2026.11.0** (minimum) and **2026.11.1** (latest),
 with the latest Python **3.14** patch
 (Home Assistant requires **3.14.2 or newer**), Node.js **26 LTS**,
 Playwright **1.65.1** and Ruff **0.17.4** on `ubuntu-latest`.
@@ -89,7 +102,7 @@ check did not exercise new route writes or a forced WAN outage.
 
 | Area | Supported contract and limits |
 | --- | --- |
-| Home Assistant | HACS metadata declares 2026.11.0 as the minimum. Current CI tests the declared minimum and dynamically resolved latest stable release; the recorded live check used 2026.10.3. Intermediate releases are not covered by this endpoint matrix. |
+| Home Assistant | HACS metadata declares 2026.12.2 as the minimum. CI tests the declared minimum and dynamically resolved latest stable release. The recorded live check used 2026.10.3. Intermediate releases are not covered by this endpoint matrix. |
 | UniFi controller | Own local Network API key and the documented UniFi OS compatibility paths. `/integration/v1`-only controllers and other route schemas are not implemented. No firmware compatibility matrix has been established. |
 | Gateway observations | Restricted OpenSSH command plus the reader's documented Python/Linux/UbiOS tools and configuration. An available SSH server alone is insufficient. |
 | IPv6 writes | Exact managed chains/hooks and policy preference, matching ULA/delegated prefix lengths from /48 through /64, explicit interfaces/tables/marks and exclusive writer ownership. Other firewall layouts need a separate backend. |

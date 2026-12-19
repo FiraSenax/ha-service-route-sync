@@ -17,9 +17,18 @@ series actually selected are visible in the metadata job and matrix job names.
 
 Each HA environment is installed with HA's own dependency constraints. Its exact
 installed package versions are audited with `pip-audit` from a separate virtual
-environment. A vulnerability or audit error fails CI. Do not upgrade HA-owned
-transitive dependencies independently to make an audit pass: use a fixed HA
-release and explicitly reconsider the declared minimum when necessary.
+environment. [The audit check](../scripts/audit_ha.py) runs in the HA interpreter
+and compares the complete scanner report to the frozen package list. Missing
+packages, scanner errors and unmitigated findings fail CI. Keep HA's pins intact.
+
+The minimum is **2026.12.2**, the first release with [Home Assistant's JSON
+security update](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/).
+HA still installs orjson 3.13.0. Its [compatibility layer](https://github.com/home-assistant/core/pull/197772)
+redirects both `orjson` and `orjson.orjson` to meteorjson. CI reports
+PYSEC-2026-4403 through PYSEC-2026-4406 as mitigated only for orjson 3.13.0
+with meteorjson 3.13.0 and meteorjson-orjson 0.1.0, after verifying the package
+and native extension identities at runtime. Review any change to these pins or
+findings. A future HA release that drops orjson can pass with a clean audit.
 
 `requirements-test.txt` pins a reproducible local development environment; it
 does not determine the latest endpoint. Test tools and the audit tool have
@@ -112,11 +121,6 @@ scan configuration. This keeps the native CodeQL protection rule compatible with
 PRs, which run the canonical security workflow. The empty extra configuration
 created by the initial validation-only run was backed up and removed; all
 canonical analysis history is retained.
-
-The minimum is now **2026.11.0**. The previous 2026.9.0 endpoint passed all 445
-functionality tests but its HA-owned packages produced 69 advisory entries in
-five packages. The current 2026.11.0 environment passed the audit. This decision
-raises the support floor instead of overriding HA's pins or ignoring advisories.
 
 Workflow checks and `CODEOWNERS` are committed configuration. GitHub branch/tag
 rules and account security are separate server settings and must be configured

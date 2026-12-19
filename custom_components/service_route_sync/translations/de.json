@@ -149,7 +149,7 @@
       }
     },
     "error": {
-      "no_services": "Wähle einen Dienst oder aktiviere Internet- bzw. PC-Überwachung.",
+      "no_services": "Wähle mindestens einen Dienst oder aktiviere eine Überwachungsfunktion.",
       "invalid_sources": "Auswahl oder öffentliche CIDR-Zielnetze prüfen.",
       "duplicate_routes": "Jeder Dienst benötigt eine eigene Route.",
       "invalid_routes": "Eine ausgewählte Route ist nicht mehr verfügbar.",
@@ -403,7 +403,7 @@
       }
     },
     "error": {
-      "no_services": "Wähle einen Dienst oder aktiviere Internet- bzw. PC-Überwachung.",
+      "no_services": "Mindestens eine Funktion muss aktiv bleiben. Um alle Funktionen zu stoppen, deaktiviere diesen Eintrag in Home Assistant.",
       "invalid_sources": "Auswahl oder öffentliche CIDR-Zielnetze prüfen.",
       "duplicate_routes": "Jeder Dienst benötigt eine eigene Route.",
       "invalid_routes": "Eine ausgewählte Route ist nicht mehr verfügbar.",

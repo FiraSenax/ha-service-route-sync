@@ -71,18 +71,14 @@ class FrigateFlowSteps:
     async def async_step_frigate_actor(self, user_input=None):
         # Disabling remains possible even with lost credentials or an offline peer.
         if user_input == {"frigate_actor_enabled": False}:
-            self.settings = {
-                **self.defaults,
-                "frigate_actor_enabled": False,
-                "frigate_restart_enabled": False,
-            }
-            return self.finish()
-        try:
-            choices = await self.hass.async_add_executor_job(
-                discover_frigate_scopes, self.hass.config.path("frigate-restart-credentials")
-            )
-        except (OSError, GatewayTransportError):
             choices = {}
+        else:
+            try:
+                choices = await self.hass.async_add_executor_job(
+                    discover_frigate_scopes, self.hass.config.path("frigate-restart-credentials")
+                )
+            except (OSError, GatewayTransportError):
+                choices = {}
         schema = {
             vol.Required(
                 "frigate_actor_enabled", default=self.defaults.get("frigate_actor_enabled", False)
@@ -113,7 +109,7 @@ class FrigateFlowSteps:
                         "frigate_actor_enabled": False,
                         "frigate_restart_enabled": False,
                     }
-                    return self.finish()
+                    return self.finish_feature_options("frigate_actor", schema)
                 identifier = values.get("frigate_actor_key_id")
                 if identifier not in choices:
                     raise vol.Invalid("No provisioned Frigate scope")

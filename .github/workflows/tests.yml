@@ -114,11 +114,13 @@ jobs:
       - run: python -m unittest discover -s tests_gateway -v
       - run: python -m unittest discover -s tests_ha -t . -v
       - name: Audit the exact installed HA environment without changing its pins
+        env:
+          HA_VERSION: ${{ matrix.version }}
         run: |
           python -m pip freeze > "$RUNNER_TEMP/ha-environment.txt"
           python -m venv "$RUNNER_TEMP/audit"
           "$RUNNER_TEMP/audit/bin/python" -m pip install -r requirements-security.txt
-          "$RUNNER_TEMP/audit/bin/pip-audit" --no-deps --disable-pip --progress-spinner off -r "$RUNNER_TEMP/ha-environment.txt"
+          python -I scripts/audit_ha.py "$RUNNER_TEMP/audit/bin/pip-audit" "$RUNNER_TEMP/ha-environment.txt" "$HA_VERSION"
   workflows:
     name: Workflow validation
     runs-on: ubuntu-latest
