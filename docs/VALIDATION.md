@@ -2,8 +2,8 @@
 
 ## Release 0.6.1 preparation (2026-12-19)
 
-The HACS minimum is **2026.12.2**. The latest stable release resolved during
-preparation was **2026.12.3**. Each passed 211 unit, 52 gateway and 186 HA
+The Marketplace minimum is **2026.12.2**. The latest stable release resolved during
+preparation was **2026.12.3**. Each passed 216 unit, 52 gateway and 190 HA
 tests on Python 3.14.11 locally. The six frontend tests and the synthetic
 Chromium scenario also passed. The options tests cover clearing routes while
 retaining Wi-Fi, reloading the entry and rejecting the last feature's removal.
@@ -12,6 +12,24 @@ Both installations reported four orjson advisories. The [audit check](RELEASING.
 verified the patched JSON imports in each environment. These results cover
 automated tests with simulated peers. The last documented live deployment
 remains 0.5.1 on HA 2026.10.3.
+
+### Route planning benchmark
+
+The local benchmark measured a single call to `build_plans` for one route with
+disjoint IPv4 /24 prefixes, taking the median of three runs on Python 3.14.11.
+For the changed route, one prefix was replaced. Times exclude network I/O,
+executor scheduling and writes.
+
+| Prefixes | Unchanged before | Unchanged after | One change before | One change after |
+| ---: | ---: | ---: | ---: | ---: |
+| 500 | 160 ms | 2 ms | 171 ms | 9 ms |
+| 1,000 | 608 ms | 4 ms | 605 ms | 18 ms |
+| 2,000 | 2,368 ms | 8 ms | 2,338 ms | 38 ms |
+
+The updated planner also handled 10,000 prefixes in 40 ms unchanged and
+214 ms with one replacement. In 1,200 synthetic comparisons involving IPv4 and
+IPv6 prefixes, the old and new calculations agreed on both coverage percentages.
+These measurements describe this test machine and dataset.
 
 ## Release 0.6.0 preparation (2026-11-15)
 

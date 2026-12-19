@@ -1,10 +1,18 @@
 {
   "domain": "service_route_sync",
   "name": "Service Route Sync",
+  "categories": [
+    "computers_network.routers_network",
+    "computers_network.monitoring"
+  ],
   "codeowners": [
     "@FiraSenax"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud",
+    "network"
+  ],
   "dependencies": [
     "http",
     "websocket_api"
