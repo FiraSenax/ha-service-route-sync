@@ -1,5 +1,6 @@
 """Fixed-scope Windows alert extraction and read-only Wazuh heartbeat lookup."""
 
+from contextlib import closing
 from dataclasses import dataclass
 import re
 import sqlite3
@@ -66,7 +67,7 @@ def read_heartbeat(database: Path, agent_id):
     validate_agent_id(agent_id)
     # URI mode=ro prevents accidental creation or mutation of the manager DB.
     uri = "file:" + quote(str(database.resolve()), safe="/") + "?mode=ro"
-    with sqlite3.connect(uri, uri=True, timeout=2) as connection:
+    with closing(sqlite3.connect(uri, uri=True, timeout=2)) as connection:
         connection.execute("PRAGMA query_only=ON")
         row = connection.execute(
             "SELECT last_keepalive FROM agent WHERE id=?", (int(agent_id),)

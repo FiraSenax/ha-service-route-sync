@@ -46,6 +46,7 @@ class GitHubApiTests(unittest.TestCase):
                 open_url.side_effect = HTTPError(
                     "https://api.github.com/test", status, "Failure", {}, None
                 )
+                self.addCleanup(open_url.side_effect.close)
                 if status == 404 and optional:
                     self.assertIsNone(
                         github_api(

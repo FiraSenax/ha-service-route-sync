@@ -1,7 +1,9 @@
+from contextlib import closing
 from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 import bootstrap  # noqa: F401
 from service_route_sync.windows.windows_source import (
     extract_events,
@@ -47,7 +49,7 @@ class WindowsSourceTests(unittest.TestCase):
     def test_heartbeat_read_only_and_missing_database_not_created(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "global.db"
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.execute("CREATE TABLE agent(id INTEGER PRIMARY KEY,last_keepalive INTEGER)")
                 db.execute("INSERT INTO agent VALUES(13,1234)")
             self.assertEqual(read_heartbeat(path, "013"), {"last_keepalive": 1234})
@@ -55,6 +57,22 @@ class WindowsSourceTests(unittest.TestCase):
             with self.assertRaises(sqlite3.Error):
                 read_heartbeat(missing, "013")
             self.assertFalse(missing.exists())
+
+    def test_heartbeat_closes_connection_on_success_and_query_error(self):
+        path = Path("global.db")
+        for has_table in (True, False):
+            with self.subTest(has_table=has_table), closing(sqlite3.connect(":memory:")) as db:
+                with patch(
+                    "service_route_sync.windows.windows_source.sqlite3.connect", return_value=db
+                ):
+                    if has_table:
+                        db.execute("CREATE TABLE agent AS SELECT 13 AS id, 1234 AS last_keepalive")
+                        self.assertEqual(read_heartbeat(path, "013"), {"last_keepalive": 1234})
+                    else:
+                        with self.assertRaises(sqlite3.OperationalError):
+                            read_heartbeat(path, "013")
+                with self.assertRaises(sqlite3.ProgrammingError):
+                    db.execute("SELECT 1")
 
     def test_heartbeat_failure_does_not_discard_alert_cursor(self):
         with tempfile.TemporaryDirectory() as directory:
