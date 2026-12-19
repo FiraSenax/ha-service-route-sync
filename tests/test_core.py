@@ -1,5 +1,6 @@
 import copy
 import unittest
+from unittest.mock import patch
 
 import bootstrap  # noqa: F401
 from service_route_sync.routing.core import (
@@ -7,6 +8,7 @@ from service_route_sync.routing.core import (
     apply_plan,
     build_plan,
     normalize_prefixes,
+    removed_coverage_percentage,
     restore_backup,
 )
 
@@ -88,6 +90,45 @@ class PrefixTests(unittest.TestCase):
     def test_ipv6_disabled_must_not_make_empty_update(self):
         with self.assertRaises(SyncError):
             normalize_prefixes(["2606:4700::/32"], ipv6=False)
+
+    def test_multiple_holes_and_overlapping_prefixes_are_counted_once(self):
+        desired = [
+            "8.8.8.192/26",
+            "8.8.8.0/26",
+            "8.8.8.32/27",
+            "9.9.9.0/25",
+        ]
+        plan = build_plan("example", route(), desired)
+        self.assertEqual(plan.removed_coverage_pct, 50)
+        self.assertEqual(plan.added_coverage_pct, 50)
+        with self.assertRaises(SyncError):
+            build_plan("example", route(), desired, maximum_removal=0.49)
+
+    def test_mixed_families_use_independent_removal_and_addition_limits(self):
+        old = route()
+        old["ip_addresses"].append({"ip_or_subnet": "2606:4700::/32"})
+        desired = ["8.8.8.0/25", "2606:4700::/31"]
+        plan = build_plan("example", old, desired)
+        self.assertEqual(plan.removed_coverage_pct, 50)
+        self.assertEqual(plan.added_coverage_pct, 50)
+        with self.assertRaises(SyncError):
+            build_plan("example", old, desired[1:])
+        self.assertEqual(removed_coverage_percentage([], desired), 0)
+        self.assertEqual(removed_coverage_percentage(desired, []), 100)
+
+    def test_large_disjoint_lists_preserve_counts_and_equivalent_coverage(self):
+        prefixes = [f"23.{i // 128}.{2 * (i % 128)}.0/24" for i in range(2000)]
+        old = route()
+        old["ip_addresses"] = [{"ip_or_subnet": prefix} for prefix in reversed(prefixes)]
+        self.assertFalse(build_plan("example", old, prefixes).changed)
+        plan = build_plan("example", old, [*prefixes[1:], "24.0.0.0/24"])
+        self.assertEqual((plan.removed, plan.added), (1, 1))
+        self.assertEqual((plan.removed_coverage_pct, plan.added_coverage_pct), (0.05, 0.05))
+
+    def test_fragment_limit_includes_earlier_uncovered_ranges(self):
+        with patch("service_route_sync.routing.core.MAX_COVERAGE_PORTIONS", 3):
+            with self.assertRaisesRegex(SyncError, "safety bound"):
+                removed_coverage_percentage(["8.8.8.0/24", "9.9.9.0/24"], ["9.9.9.0/27"])
 
     def test_preserves_wan_scope_disabled_state_and_anchors(self):
         before = route()

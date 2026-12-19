@@ -28,7 +28,7 @@ class WifiSteps:
                         )
                     observe_wireless(rows, dt_util.utcnow())
                 self.settings = {**self.defaults, **values}
-                return self.finish()
+                return self.finish_feature_options("wifi_history", schema)
             except (vol.Invalid, SyncError, WifiDataError, TimeoutError):
                 errors["base"] = "invalid_configuration"
         return self.async_show_form(step_id="wifi_history", data_schema=schema, errors=errors)

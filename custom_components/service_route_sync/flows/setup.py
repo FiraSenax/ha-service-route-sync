@@ -8,7 +8,32 @@ from ..routing.core import SyncError
 from .fields import connection_fields, connection_settings, connection_identity, fields
 
 
+def has_selected_feature(settings, *, initial_step=False):
+    """Count features that can start a coordinator without another feature."""
+    # The full wizard still has to select client profiles and clears the gateway
+    # observer when WAN is disabled. Scoped edits preserve those saved settings.
+    clients = settings.get("client_monitoring_enabled" if initial_step else "client_profiles")
+    return bool(
+        settings.get("services")
+        or settings.get("network_enabled")
+        or (not initial_step and settings.get("gateway_observer_enabled"))
+        or clients
+        or settings.get("work_probe_enabled")
+        or settings.get("monitoring_enabled")
+        or settings.get("wifi_history_enabled")
+        or settings.get("frigate_actor_enabled") is True
+    )
+
+
 class SetupSteps:
+    def finish_feature_options(self, step_id, schema):
+        """Keep the editor open if saving would leave no feature to reload."""
+        if not has_selected_feature(self.settings):
+            return self.async_show_form(
+                step_id=step_id, data_schema=schema, errors={"base": "no_services"}
+            )
+        return self.finish()
+
     async def async_step_user(self, user_input=None):
         errors = {}
         if user_input is not None:
@@ -27,14 +52,7 @@ class SetupSteps:
                 self._abort_if_unique_id_configured()
             elif connection_identity(self.settings) != connection_identity(self.defaults):
                 errors["base"] = "immutable_router"
-            if (
-                not user_input["services"]
-                and not self.settings.get("network_enabled")
-                and not self.settings.get("client_monitoring_enabled")
-                and not self.settings.get("work_probe_enabled")
-                and not self.settings.get("monitoring_enabled")
-                and not self.settings.get("wifi_history_enabled")
-            ):
+            if not has_selected_feature(self.settings, initial_step=True):
                 errors["base"] = "no_services"
             elif not errors:
                 try:

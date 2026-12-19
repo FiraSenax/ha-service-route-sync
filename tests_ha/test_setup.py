@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tests_ha import CONNECTION
+from tests_ha.test_wifi_flow import Harness as OptionsHarness
 from homeassistant.exceptions import ConfigEntryNotReady
 from custom_components.service_route_sync import async_setup_entry, async_unload_entry
 from custom_components.service_route_sync.runtime import RuntimeData
@@ -183,6 +184,40 @@ class SetupTests(unittest.IsolatedAsyncioTestCase):
     async def test_empty_configuration_does_not_load(self):
         with self.assertRaises(ConfigEntryNotReady):
             await self.run_setup({"services": []})
+
+    async def test_options_reload_keeps_wifi_after_removing_routes_and_rejects_last_feature(self):
+        hass, entry = self.environment(
+            {"services": ["blizzard"], "bindings": {"blizzard": "r1"}, "automatic_apply": True}
+        )
+        entry.options = {"wifi_history_enabled": True}
+        flow = OptionsHarness()
+        flow.hass, flow.entry = hass, entry
+        await flow.async_step_init()
+        result = await flow.async_step_route_services({"services": []})
+        self.assertEqual(result["type"], "create_entry")
+        entry.options = result["data"]
+        self.assertFalse(entry.options["automatic_apply"])
+        self.assertEqual(entry.options["services"], [])
+        wifi = SimpleNamespace(
+            async_config_entry_first_refresh=AsyncMock(),
+            async_add_listener=Mock(return_value=Mock()),
+            async_shutdown=AsyncMock(),
+        )
+        with patch("custom_components.service_route_sync.prepare_wifi", return_value=wifi):
+            self.assertTrue(await async_setup_entry(hass, entry))
+        self.assertIsNone(entry.runtime_data.routes)
+        self.assertIs(entry.runtime_data.wifi, wifi)
+
+        flow = OptionsHarness()
+        flow.hass, flow.entry = hass, entry
+        await flow.async_step_init()
+        result = await flow.async_step_wifi_history({"wifi_history_enabled": False})
+        self.assertEqual(result["type"], "form")
+        self.assertEqual(result["step_id"], "wifi_history")
+        self.assertEqual(result["errors"], {"base": "no_services"})
+        self.assertTrue(entry.options["wifi_history_enabled"])
+        self.assertTrue(await async_unload_entry(hass, entry))
+        wifi.async_shutdown.assert_awaited_once()
 
     async def test_unload_uses_ha_platform_lifecycle(self):
         hass, entry = self.environment({})

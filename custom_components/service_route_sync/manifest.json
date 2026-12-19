@@ -1,10 +1,18 @@
 {
   "domain": "service_route_sync",
   "name": "Service Route Sync",
+  "categories": [
+    "computers_network.routers_network",
+    "computers_network.monitoring"
+  ],
   "codeowners": [
     "@FiraSenax"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud",
+    "network"
+  ],
   "dependencies": [
     "http",
     "websocket_api"
@@ -13,5 +21,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/FiraSenax/ha-service-route-sync/issues",
   "requirements": [],
-  "version": "0.6.0"
+  "version": "0.6.1"
 }

@@ -149,7 +149,7 @@
       }
     },
     "error": {
-      "no_services": "Select a service or enable internet or client monitoring.",
+      "no_services": "Select at least one route service or enable a monitoring feature.",
       "invalid_sources": "Check selections and public destination CIDRs.",
       "duplicate_routes": "Each service needs a separate route.",
       "invalid_routes": "A selected route is no longer available.",
@@ -403,7 +403,7 @@
       }
     },
     "error": {
-      "no_services": "Select a service or enable internet or client monitoring.",
+      "no_services": "Keep at least one feature enabled. To stop all features, disable this entry in Home Assistant.",
       "invalid_sources": "Check selections and public destination CIDRs.",
       "duplicate_routes": "Each service needs a separate route.",
       "invalid_routes": "A selected route is no longer available.",

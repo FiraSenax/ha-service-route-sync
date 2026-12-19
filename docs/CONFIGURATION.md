@@ -139,11 +139,16 @@ scope and the limits of the live evidence.
 
 ## Installation and updates
 
-Version 0.5.1 uses configuration schema 2.1. Existing installations on this schema
+Update Home Assistant to **2026.12.2 or newer** before installing 0.6.1.
+Version 0.6.1 uses configuration schema 2.1. Existing installations on this schema
 keep their configuration, entity IDs, accepted cursors, history and operating
 modes. Back up Home Assistant before updating. Automatic upgrades from earlier
 experimental schemas are not supported; new users configure the integration
 through its setup flow.
+
+Keep at least one feature enabled per entry. To pause everything, disable the
+entry in Home Assistant. If you already saved an empty configuration on an older
+release, select a service or re-enable a feature in the entry's options.
 
 The gateway is a separate deployment. Monitoring uses the restricted command
 `service-route-sync monitoring-client v1` with `monitoring_client_observer.py`

@@ -1,3 +1,4 @@
+from contextlib import closing
 import csv
 from datetime import datetime, timezone
 import hashlib
@@ -39,7 +40,7 @@ class WifiHistoryTests(unittest.TestCase):
         self.assertTrue(self.history.record(1000, self.clients(1000)))
         self.assertFalse(WifiHistory(self.path).record(1001, self.clients(1001)))
         self.assertTrue(self.history.record(1800, ()))
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM scans").fetchone()[0], 2)
             self.assertEqual(db.execute("SELECT count(*) FROM observations").fetchone()[0], 1)
         self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
@@ -50,7 +51,7 @@ class WifiHistoryTests(unittest.TestCase):
         self.assertEqual(
             WifiHistory(self.path).import_csv(path, digest), {"imported": False, "rows": 1}
         )
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             self.assertIn(
                 "name, with comma", db.execute("SELECT payload FROM legacy").fetchone()[0]
             )
@@ -88,7 +89,7 @@ class WifiHistoryTests(unittest.TestCase):
         path, digest = self.csv_file(bad=True)
         with self.assertRaises(WifiHistoryError):
             self.history.import_csv(path, digest)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM imports").fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT count(*) FROM legacy").fetchone()[0], 0)
         with self.assertRaises(WifiHistoryError):
@@ -107,6 +108,6 @@ class WifiHistoryTests(unittest.TestCase):
         with patch.object(self.history, "_connect", side_effect=change_source):
             with self.assertRaisesRegex(WifiHistoryError, "source changed"):
                 self.history.import_csv(path, digest)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM imports").fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT count(*) FROM legacy").fetchone()[0], 0)

@@ -22,8 +22,8 @@ class Harness(OptionsFlow):
     def async_show_form(self, **kwargs):
         return {"type": "form", **kwargs}
 
-    def finish(self):
-        return {"type": "create_entry", "data": self.settings}
+    def async_create_entry(self, **kwargs):
+        return {"type": "create_entry", **kwargs}
 
 
 class WifiFlowTests(unittest.IsolatedAsyncioTestCase):

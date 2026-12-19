@@ -5,6 +5,8 @@ from dataclasses import dataclass
 import ipaddress
 from typing import Protocol
 
+MAX_COVERAGE_PORTIONS = 20_000
+
 
 class SyncError(Exception):
     """A source or router state is unsafe to apply."""
@@ -71,40 +73,56 @@ def route_prefixes(route):
         raise SyncError("Unexpected router destination format") from exc
 
 
+def _collapsed_by_family(prefixes):
+    families = {4: [], 6: []}
+    for prefix in prefixes:
+        network = ipaddress.ip_network(prefix)
+        families[network.version].append(network)
+    return {key: list(ipaddress.collapse_addresses(rows)) for key, rows in families.items()}
+
+
+def _removed_percentage(old, covers):
+    """Scan two sorted, disjoint CIDR lists from the same IP family."""
+    if not old:
+        return 0.0
+    total = sum(network.num_addresses for network in old)
+    remaining = list(reversed(old))
+    uncovered_count = covered_addresses = 0
+    for cover in covers:
+        while remaining and remaining[-1].network_address <= cover.broadcast_address:
+            portion = remaining.pop()
+            if portion.broadcast_address < cover.network_address:
+                # All later covers start past this portion too.
+                uncovered_count += 1
+            elif portion.subnet_of(cover):
+                covered_addresses += portion.num_addresses
+            else:
+                # A proper subnet splits one portion. Resume at the lowest address.
+                covered_addresses += cover.num_addresses
+                remaining.extend(sorted(portion.address_exclude(cover), reverse=True))
+                break
+        if uncovered_count + len(remaining) > MAX_COVERAGE_PORTIONS:
+            raise SyncError("Prefix coverage comparison exceeds safety bound")
+    return 100 * (total - covered_addresses) / total
+
+
+def _coverage_changes(previous, desired):
+    """Compare address coverage in both directions, taking the worst family each time."""
+    if previous == desired and len(previous) <= MAX_COVERAGE_PORTIONS:
+        return 0.0, 0.0
+    old = _collapsed_by_family(previous)
+    new = _collapsed_by_family(desired)
+    return (
+        max(_removed_percentage(old[v], new[v]) for v in (4, 6)),
+        max(_removed_percentage(new[v], old[v]) for v in (4, 6)),
+    )
+
+
 def removed_coverage_percentage(previous, desired):
-    """Compare actual address coverage, not CIDR spelling after safe collapse."""
-    largest = 0.0
-    for version in (4, 6):
-        old = list(
-            ipaddress.collapse_addresses(
-                ipaddress.ip_network(value)
-                for value in previous
-                if ipaddress.ip_network(value).version == version
-            )
-        )
-        if not old:
-            continue
-        remaining = old
-        covers = ipaddress.collapse_addresses(
-            ipaddress.ip_network(value)
-            for value in desired
-            if ipaddress.ip_network(value).version == version
-        )
-        for cover in covers:
-            next_remaining = []
-            for portion in remaining:
-                if not portion.overlaps(cover):
-                    next_remaining.append(portion)
-                elif cover.subnet_of(portion):
-                    next_remaining.extend(portion.address_exclude(cover))
-                # A portion fully inside the new feed has no removed coverage.
-            if len(next_remaining) > 20_000:
-                raise SyncError("Prefix coverage comparison exceeds safety bound")
-            remaining = next_remaining
-        removed_addresses = sum(row.num_addresses for row in remaining)
-        old_addresses = sum(row.num_addresses for row in old)
-        largest = max(largest, 100 * removed_addresses / old_addresses)
-    return largest
+    """Return the largest loss across address families for a one-way comparison."""
+    old = _collapsed_by_family(previous)
+    new = _collapsed_by_family(desired)
+    return max(_removed_percentage(old[v], new[v]) for v in (4, 6))
 
 
 def build_plan(service, route, prefixes, *, maximum_removal=0.5):
@@ -116,8 +134,7 @@ def build_plan(service, route, prefixes, *, maximum_removal=0.5):
     if not desired:
         raise SyncError("Empty feed cannot replace a route")
     removed = previous - desired
-    removed_coverage_pct = removed_coverage_percentage(previous, desired)
-    added_coverage_pct = removed_coverage_percentage(desired, previous)
+    removed_coverage_pct, added_coverage_pct = _coverage_changes(previous, desired)
     if previous and removed_coverage_pct > maximum_removal * 100:
         raise SyncError("Removal exceeds configured limit; inspect the preview")
     after = deepcopy(before)

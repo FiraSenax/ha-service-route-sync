@@ -58,6 +58,14 @@ class IPv6FlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result["data"]["wifi_history_enabled"])
         self.assertTrue(result["data"]["monitoring_active"])
 
+        # A stale notification flag cannot replace the missing gateway observer.
+        flow.defaults.update(gateway_observer_enabled=False, wifi_history_enabled=False)
+        result = await flow.async_step_ipv6_policy(
+            {"ipv6_actor_enabled": False, "ipv6_actor_active": False}
+        )
+        self.assertEqual(result["step_id"], "ipv6_policy")
+        self.assertEqual(result["errors"], {"base": "no_services"})
+
     async def test_new_key_starts_in_inspection_mode(self):
         flow = FlowHarness()
         flow.defaults.update(

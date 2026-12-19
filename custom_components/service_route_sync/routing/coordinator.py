@@ -3,6 +3,7 @@
 import asyncio
 from dataclasses import asdict
 from datetime import timedelta
+from functools import partial
 import logging
 
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -21,7 +22,10 @@ _LOGGER = logging.getLogger(__name__)
 class RouteCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry):
         self.entry = entry
-        self.settings = {**entry.data, **entry.options}
+        self._entry_data = entry.data
+        self._entry_options = entry.options
+        self.settings = {**self._entry_data, **self._entry_options}
+        self.closed = False
         self.backend = UniFiBackend(hass, self.settings)
         self.feeds = FeedClient(async_get_clientsession(hass), self.settings)
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.backups")
@@ -65,7 +69,12 @@ class RouteCoordinator(DataUpdateCoordinator):
                 async with asyncio.timeout(30):
                     prefixes = await self.feeds.all_prefixes()
                 routes = await self.backend.read_routes()
-                plans = build_plans(routes, prefixes, self.settings["bindings"])
+                # Routes and prefixes belong to this cycle. Snapshot the bindings
+                # so both executor jobs work only with local planning inputs.
+                bindings = dict(self.settings["bindings"])
+                plans = await self.hass.async_add_executor_job(
+                    build_plans, routes, prefixes, bindings
+                )
                 changed = [plan for plan in plans if plan.changed]
                 active = self.settings.get("automatic_apply", False)
                 if active and (
@@ -76,12 +85,24 @@ class RouteCoordinator(DataUpdateCoordinator):
                     )
                 if active and changed and not self.write_blocked:
                     # Revalidate all removal limits before the first write.
-                    build_plans(
+                    await self.hass.async_add_executor_job(
+                        partial(
+                            build_plans,
+                            maximum_removal=self.settings.get("maximum_removal", 50) / 100,
+                        ),
                         routes,
                         prefixes,
-                        self.settings["bindings"],
-                        maximum_removal=self.settings.get("maximum_removal", 50) / 100,
+                        bindings,
                     )
+                    # HA replaces these immutable mappings on a configuration
+                    # change, including during network reads and executor jobs.
+                    if (
+                        self.closed
+                        or self.hass.is_stopping
+                        or self.entry.data is not self._entry_data
+                        or self.entry.options is not self._entry_options
+                    ):
+                        raise SyncError("Route configuration changed during planning")
                     # Persist a write latch BEFORE touching the router. A crash,
                     # uncertain response or partial cycle requires human review.
                     self.write_blocked = True
@@ -143,6 +164,7 @@ class RouteCoordinator(DataUpdateCoordinator):
         # The entry update listener reloads the coordinator and requests a fresh plan.
 
     async def async_shutdown(self):
+        self.closed = True
         await super().async_shutdown()
         await self.backend.async_close()
 

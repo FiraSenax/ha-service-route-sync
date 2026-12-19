@@ -160,10 +160,52 @@ class NetworkFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result["data"]["gateway_observer_enabled"])
         self.backend.read_gateways.assert_not_awaited()
 
-    async def test_scoped_route_options_reject_unknown_and_can_clear(self):
+    async def test_scoped_route_options_reject_unknown_and_last_service(self):
+        self.flow.defaults.update(services=["blizzard"], bindings={"blizzard": "r1"})
         invalid = await OptionsFlow.async_step_route_services(self.flow, {"services": ["unknown"]})
         self.assertEqual(invalid["errors"]["base"], "invalid_configuration")
-        cleared = await OptionsFlow.async_step_route_services(self.flow, {"services": []})
-        self.assertEqual(cleared["type"], "create_entry")
-        self.assertEqual(cleared["data"]["services"], [])
+        result = await self.flow.async_step_route_services({"services": []})
+        self.assertEqual(result["type"], "form")
+        self.assertEqual(result["step_id"], "route_services")
+        self.assertEqual(result["errors"], {"base": "no_services"})
+        self.assertEqual(self.flow.defaults["services"], ["blizzard"])
+        self.backend.read_routes.assert_not_awaited()
         self.backend.read_gateways.assert_not_awaited()
+
+    async def test_scoped_route_removal_preserves_independent_features(self):
+        for feature in (
+            {"network_enabled": True},
+            {"gateway_observer_enabled": True},
+            {"client_profiles": [{"id": "test", "macs": ["02:00:00:00:00:01"]}]},
+            {"work_probe_enabled": True},
+            {"monitoring_enabled": True},
+            {"frigate_actor_enabled": True},
+        ):
+            with self.subTest(feature=feature):
+                self.flow.defaults = {**CONNECTION, "services": ["blizzard"], **feature}
+                result = await self.flow.async_step_route_services({"services": []})
+                self.assertEqual(result["type"], "create_entry")
+                self.assertEqual(result["data"], {**self.flow.defaults, "services": []})
+        self.backend.read_routes.assert_not_awaited()
+        self.backend.read_gateways.assert_not_awaited()
+
+    async def test_full_wizard_ignores_profiles_and_observer_being_disabled(self):
+        self.flow.defaults.update(
+            network_enabled=True,
+            gateway_observer_enabled=True,
+            client_profiles=[{"id": "test", "macs": ["02:00:00:00:00:01"]}],
+        )
+        values = {
+            **CONNECTION,
+            "services": [],
+            "network_enabled": False,
+            "client_monitoring_enabled": False,
+        }
+        result = await self.flow.async_step_user(values)
+        self.assertEqual(result["errors"], {"base": "no_services"})
+        self.flow.defaults["frigate_actor_enabled"] = True
+        result = await self.flow.async_step_user(values)
+        self.assertEqual(result["type"], "create_entry")
+        self.assertTrue(result["data"]["frigate_actor_enabled"])
+        self.assertEqual(result["data"]["client_profiles"], [])
+        self.assertFalse(result["data"]["gateway_observer_enabled"])

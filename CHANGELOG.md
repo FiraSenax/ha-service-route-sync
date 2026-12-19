@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.6.1 — Faster route planning and safer configuration changes
+
+**Update Home Assistant to 2026.12.2 or newer before installing 0.6.1.** This raises the minimum from 2026.11.0 to include the [Home Assistant security update](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/).
+
+- Move route planning off the Home Assistant event loop and speed up large IPv4 and IPv6 comparisons. Stop before writing if the entry changes or unloads during planning. Existing removal limits, backups and readback checks still apply.
+- Keep the options form open if a change would turn off the last active feature. Previously, saving an empty configuration could leave the entry unable to reload. To pause all features, disable the entry in Home Assistant.
+- Close the Windows heartbeat reader's database connection after every query, including on errors. If you run the standalone gateway reader, update that copy separately to receive this fix.
+- Add Marketplace categories and connectivity filters. Find **Service Route Sync** under **Settings → Marketplace**.
+- Check the installed Home Assistant environment and verify that both JSON imports use the patched implementation before accepting the four known orjson findings. Other findings and incomplete audits still block publication.
+- Keep configuration schema 2.1, entity IDs, history and the gateway protocol unchanged.
+
 ## 0.6.0 — HACS compatibility and verified releases
 
 **Upgrade requirement:** Home Assistant **2026.11.0 or newer** is now required,

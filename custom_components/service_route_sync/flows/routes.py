@@ -60,11 +60,7 @@ class RoutesSteps:
 
     async def async_step_routes(self, user_input=None):
         if not self.settings["services"]:
-            return (
-                self.finish()
-                if getattr(self, "_route_only", False)
-                else await self.async_step_network()
-            )
+            return await self.async_step_network()
         errors = {}
         try:
             routes = await read_controller(
@@ -182,6 +178,8 @@ class RoutesSteps:
             if len(chosen) != len(set(chosen)) or any(key not in CATALOG for key in chosen):
                 raise vol.Invalid("Invalid route service selection")
             self.settings = {**self.defaults, "services": chosen}
+            if not chosen:
+                return self.finish_feature_options("route_services", schema)
             self._route_only = True
             return await self.async_step_sources()
         except vol.Invalid:

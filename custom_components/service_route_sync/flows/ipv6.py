@@ -154,7 +154,7 @@ class Ipv6Steps:
                         "ipv6_actor_enabled": False,
                         "ipv6_actor_active": False,
                     }
-                    return self.finish()
+                    return self.finish_feature_options("ipv6_policy", schema)
             except (
                 vol.Invalid,
                 ValueError,
