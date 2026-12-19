@@ -57,10 +57,10 @@ keinen zuletzt gültigen Client-Snapshot.
 
 ## Installation
 
-HACS deklariert Home Assistant **2026.12.2** als Mindestversion. CI testet bei jedem Lauf die angegebene Mindestversion und das neueste stabile Home-Assistant-Release; die Live-Prüfung erfolgte mit **2026.10.3**. Routen und Controller-Beobachtungen benötigen einen erreichbaren UniFi-OS-Controller mit den [dokumentierten Kompatibilitäts-Endpunkten](docs/CONFIGURATION.md#unifi-connection). Die Einrichtung erfolgt ausschließlich mit einem eigenen lokalen Network-API-Schlüssel. Benötigte Zugriffe und Grenzen der Rechtevergabe stehen unter [Berechtigungen](docs/PERMISSIONS.md). Für Beobachtung werden nur Lesezugriffe benötigt; Routenänderungen brauchen zusätzlich Updates vorhandener Routen. Ein separater Schlüssel ist nicht automatisch auf diese Rechte beschränkt: Entscheidend ist, welche Beschränkungen die eingesetzte UniFi-Version tatsächlich durchsetzt.
+Der Marketplace verwendet die in [`hacs.json`](hacs.json) festgelegte Mindestversion von Home Assistant, aktuell **2026.12.2**. CI testet bei jedem Lauf die angegebene Mindestversion und das neueste stabile Home-Assistant-Release; die Live-Prüfung erfolgte mit **2026.10.3**. Routen und Controller-Beobachtungen benötigen einen erreichbaren UniFi-OS-Controller mit den [dokumentierten Kompatibilitäts-Endpunkten](docs/CONFIGURATION.md#unifi-connection). Die Einrichtung erfolgt ausschließlich mit einem eigenen lokalen Network-API-Schlüssel. Benötigte Zugriffe und Grenzen der Rechtevergabe stehen unter [Berechtigungen](docs/PERMISSIONS.md). Für Beobachtung werden nur Lesezugriffe benötigt; Routenänderungen brauchen zusätzlich Updates vorhandener Routen. Ein separater Schlüssel ist nicht automatisch auf diese Rechte beschränkt: Entscheidend ist, welche Beschränkungen die eingesetzte UniFi-Version tatsächlich durchsetzt.
 
-1. HACS öffnen und nach **Service Route Sync** suchen. Die Integration ist im HACS-Standardkatalog verfügbar.
-2. **Service Route Sync** herunterladen und HA neu starten.
+1. In Home Assistant **Einstellungen → Marketplace** öffnen und nach **Service Route Sync** suchen.
+2. **Service Route Sync** auswählen und installieren. Nach einem Update Home Assistant neu starten, wenn du dazu aufgefordert wirst.
 3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Service Route Sync**.
 4. Controller-Host, Port, Site und eigenen lokalen Network-API-Schlüssel eingeben; Spiele/Dienste und Cloud-Filter auswählen. Eine Anmeldung mit Benutzername/Passwort wird nicht verwendet.
 5. Jedem Dienst eine eigene vorhandene IP-Route zuordnen. Diese Routen zuvor im UniFi-Gateway mit gewünschtem WAN und Geräte-/Netzbereich anlegen.
@@ -139,6 +139,6 @@ python3.14 -m venv .venv
 - [Microsoft 365 Endpoint Web Service](https://learn.microsoft.com/en-us/microsoft-365/enterprise/microsoft-365-ip-web-service)
 - [Azure Service Tags](https://learn.microsoft.com/en-us/azure/virtual-network/service-tags-overview)
 - [AWS IP address ranges](https://docs.aws.amazon.com/vpc/latest/userguide/aws-ip-ranges.html)
-- [HACS](https://www.hacs.xyz/)
+- [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/)
 
 MIT-Lizenz. Kein offizielles Produkt von Ubiquiti, Microsoft, AWS oder SAP.

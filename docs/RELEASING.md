@@ -56,7 +56,8 @@ empty notes or duplicate versions on every PR. Run `python scripts/release.py`
 locally for the same read-only metadata check; `--version` can require an explicit
 version. Higher HA minimums belong prominently in the upgrade notes and READMEs.
 
-There is no integration build step: HACS installs the files under
+The [Home Assistant Marketplace](https://contributors.home-assistant.io/marketplace/)
+uses the HACS catalog and installs files under
 `custom_components/service_route_sync` from the published GitHub release tag.
 The existing JavaScript and translations are already included there. Gateway
 helpers remain separately provisioned; publishing a release grants no new HA
@@ -100,9 +101,9 @@ read-capable `GH_TOKEN`. Verification checks publication metadata, not a fresh C
 run. A missing release after successful tag creation needs deliberate maintainer
 recovery against that same tag and tested commit.
 
-HACS requires a published GitHub release to advertise a new release version;
-pushing a tag alone is insufficient. HACS itself can be public/read-only and
-does not need credentials from these workflows.
+Publish a full GitHub release for the catalog to advertise a new version.
+The [Marketplace](https://www.home-assistant.io/integrations/marketplace/)
+checks the catalog periodically, so users may see the update later.
 
 ## Repository settings
 

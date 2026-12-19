@@ -49,10 +49,10 @@ For monitored clients, **Connection type** reports wired, Wi-Fi, or disconnected
 
 ## Installation
 
-HACS declares Home Assistant **2026.12.2** as the minimum. CI tests the declared minimum and the latest stable Home Assistant release on every run; the live check used **2026.10.3**. Routing and controller observations require a reachable UniFi OS controller with the [documented compatibility endpoints](docs/CONFIGURATION.md#unifi-connection) and a dedicated local Network API key. Required operations and controller permission limits are documented in [Permissions](docs/PERMISSIONS.md).
+The Marketplace uses the minimum Home Assistant version in [`hacs.json`](hacs.json), currently **2026.12.2**. CI tests the declared minimum and the latest stable Home Assistant release on every run; the live check used **2026.10.3**. Routing and controller observations require a reachable UniFi OS controller with the [documented compatibility endpoints](docs/CONFIGURATION.md#unifi-connection) and a dedicated local Network API key. Required operations and controller permission limits are documented in [Permissions](docs/PERMISSIONS.md).
 
-1. Open HACS and search for **Service Route Sync**. The integration is available in the default HACS catalog.
-2. Download **Service Route Sync** and restart Home Assistant.
+1. In Home Assistant, open **Settings → Marketplace** and search for **Service Route Sync**.
+2. Select **Service Route Sync** and install it. After an update, restart Home Assistant when prompted.
 3. In **Settings → Devices & services**, add **Service Route Sync**.
 4. Enter the controller host, port, site and dedicated local Network API key, then select services and cloud filters. No username/password login is used.
 5. Bind each service to its own existing UniFi IP route. Create those routes in UniFi first, with the intended WAN and device or network scope.
@@ -97,7 +97,7 @@ Active IPv6 policy control and additional host observers are separate opt-in fea
 
 ## Languages
 
-The Home Assistant setup and entities include complete English (`en`) and German (`de`) translation files. The bundled Wi-Fi history card also follows the user's HA language for English and German. Other locales use English until a translation is added. Additional translations can be contributed as BCP 47-named files in [`translations/`](custom_components/service_route_sync/translations/); keep every key and placeholder from `en.json`, and add the card's text and column labels in `frontend/wifi-history-card.js`. HACS lists the repository once, independently of interface language.
+The Home Assistant setup and entities include complete English (`en`) and German (`de`) translation files. The bundled Wi-Fi history card also follows the user's HA language for English and German. Other locales use English until a translation is added. Additional translations can be contributed as BCP 47-named files in [`translations/`](custom_components/service_route_sync/translations/); keep every key and placeholder from `en.json`, and add the card's text and column labels in `frontend/wifi-history-card.js`. The Marketplace lists the repository once, independently of interface language.
 
 ## Development
 
@@ -124,6 +124,6 @@ python3.14 -m venv .venv
 - [Microsoft 365 Endpoint Web Service](https://learn.microsoft.com/en-us/microsoft-365/enterprise/microsoft-365-ip-web-service)
 - [Azure Service Tags](https://learn.microsoft.com/en-us/azure/virtual-network/service-tags-overview)
 - [AWS IP address ranges](https://docs.aws.amazon.com/vpc/latest/userguide/aws-ip-ranges.html)
-- [HACS](https://www.hacs.xyz/)
+- [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/)
 
 MIT licensed. Not an official product of Ubiquiti, Microsoft, AWS, or SAP.
