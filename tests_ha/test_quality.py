@@ -210,6 +210,24 @@ class IndicationTests(unittest.TestCase):
         row["windows"] = {"agent": {"last_keepalive": NOW.timestamp() - 3}}
         self.assertEqual(indication()["area"], "client")
 
+    def test_total_lan_loss_needs_activity_at_the_time_of_the_overview(self):
+        runtime = RuntimeData(monitoring=monitoring())
+        incidents = runtime.monitoring.incidents
+        snapshot = incidents.metrics_snapshot
+        row = snapshot["row"]
+        row.update(api_ok=True, probe_ok=True)
+        row["probes"]["lan"] = {"loss": 100, "avg": None, "max": None, "rc": 1}
+        row["windows"] = {"agent": {"last_keepalive": NOW.timestamp() - 89}}
+        incidents.data["pc_monitoring"] = pc_monitoring_status(
+            row, snapshot["engine"], NOW.timestamp()
+        )
+        self.assertEqual(incidents.data["pc_monitoring"], "active")
+        for offset, area in ((0, "client"), (1, "client"), (2, "unknown")):
+            now = NOW + timedelta(seconds=offset)
+            self.assertEqual(quality_summary(runtime, now)["indication"]["area"], area)
+        row["windows"]["agent"] = None
+        self.assertEqual(quality_summary(runtime, NOW)["indication"]["area"], "unknown")
+
     def test_verified_online_client_and_https_failure_are_separate_evidence(self):
         runtime = RuntimeData(monitoring=monitoring())
         client = SimpleNamespace(online=True, observed_at=NOW, port_ambiguous=False)
@@ -311,6 +329,27 @@ class QualityHistoryTests(unittest.IsolatedAsyncioTestCase):
         now = self.sample(60, up=False)
         self.assertEqual(quality_summary(self.runtime, now)["indication"]["area"], "router")
         await self.history.async_shutdown()
+
+    async def test_late_conflict_preserves_earlier_peak_and_marks_downsampled_reading(self):
+        self.runtime.network = network(up=True, latency=17)
+        self.runtime.gateway = gateway(True, True)
+        await self.history.async_start(self.runtime)
+        self.addAsyncCleanup(self.history.async_shutdown)
+        later = self.sample(5, up=True, latency=3)
+        self.assertEqual(len(self.history.rows(later.timestamp())), 1)
+        for _ in range(2):
+            self.runtime.gateway.publish(gateway(False, None).data)
+            summary = quality_summary(self.runtime, later)
+            self.assertEqual(summary["indication"]["evidence"], ["conflict"])
+            self.assertEqual(
+                [(p["time"], p["link_up"], p["latency_ms"]) for p in summary["history"]],
+                [(NOW.timestamp(), True, 17), (later.timestamp(), None, 3)],
+            )
+        self.runtime.gateway.last_update_success = False
+        recovered = self.sample(10, up=True, latency=6)
+        self.assertEqual(
+            [p["link_up"] for p in self.history.rows(recovered.timestamp())], [True, None, True]
+        )
 
     async def test_probe_buckets_preserve_actual_peak_loss_and_full_loss_transitions(self):
         self.runtime.network = None

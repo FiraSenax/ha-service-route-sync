@@ -141,10 +141,11 @@ def _client_loss(runtime, snapshot, now) -> bool | None:
     ):
         loss = finite_number(row.get("probes", {}).get("lan", {}).get("loss"), maximum=100)
         if loss is not None and loss > 0:
-            # Notification eligibility is deliberately stricter. Even without
-            # a Windows heartbeat, a partial reply proves this client responded.
-            status = runtime.monitoring.incidents.data.get("pc_monitoring")
-            if status == "active" or (status == "no_pc_evidence" and loss < 100):
+            # Partial replies establish activity. With total loss, recheck
+            # the heartbeat now, since it can expire between coordinator polls.
+            agent = row.get("windows", {}).get("agent")
+            heartbeat = agent.get("last_keepalive") if isinstance(agent, dict) else None
+            if loss < 100 or _fresh(heartbeat, now, 90):
                 return True
             uncertain = True
 
@@ -369,12 +370,20 @@ class QualityHistory:
     def _record(self, source, point, now, age):
         series = self._series[source]
         previous = self._last_seen.get(source)
-        if point is not None and series and series[-1]["time"] == point["time"]:
-            # A second observer can contradict a just-recorded controller sample.
-            if series[-1]["link_up"] is not None and point["link_up"] is None:
-                series[-1] = point
-                return True
-            if not _gap(series[-1]):
+        if point is not None and series:
+            last = series[-1]
+            stamp = point["time"]
+            if last["link_up"] is not None and point["link_up"] is None:
+                # The gateway may contradict a controller sample after capture.
+                # Replace that sample, or append its correction if only an
+                # earlier peak survived downsampling in the same window.
+                if last["time"] == stamp:
+                    series[-1] = point
+                    return True
+                if previous == stamp and last["time"] < stamp:
+                    series.append(point)
+                    return True
+            if last["time"] == stamp and not _gap(last):
                 return False
         if point is None or _gap(point):
             self._last_seen.pop(source, None)
