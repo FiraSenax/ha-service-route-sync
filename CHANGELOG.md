@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.7.0 — Network overview and shared UniFi observations
+
+- Add an optional [network overview card](docs/NETWORK_OVERVIEW.md) for administrators in English and German. See WAN speeds, monitored clients, Wi-Fi, destination changes and the last successful UniFi reads in one place. Existing dashboards stay unchanged.
+- Share device and client reads within a single entry for up to two seconds. Four observers made 8 requests instead of 16 in a simulated minute with aligned polling. Savings depend on timing. Route operations always use fresh reads.
+- Keep up to 24 hours of local WAN latency and link samples. Monitoring adds packet loss and round-trip times for its two ping targets. Gaps stay visible when data is missing.
+- Show evidence for investigating the gateway, upstream connection, DNS or a client. These hints never trigger an action.
+- Inspect up to 50 added and 50 removed destination entries per service in the latest route plan, with full counts. The card distinguishes preview, review and verified changes.
+- Keep Home Assistant 2026.12.2 as the minimum. Configuration schema 2.1, entity IDs, existing histories, gateway commands and route safeguards are unchanged.
+
 ## 0.6.1 — Faster route planning and safer configuration changes
 
 **Update Home Assistant to 2026.12.2 or newer before installing 0.6.1.** This raises the minimum from 2026.11.0 to include the [Home Assistant security update](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/).

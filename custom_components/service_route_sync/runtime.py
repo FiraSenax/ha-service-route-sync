@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigEntry
 
 if TYPE_CHECKING:
+    from .backends.unifi_reads import UniFiReads
+    from .network.quality import QualityHistory
     from .routing.coordinator import RouteCoordinator
     from .network.network_coordinator import NetworkCoordinator
     from .network.gateway_coordinator import GatewayCoordinator
@@ -36,6 +39,8 @@ class RuntimeData:
     ipv6_actor: IPv6Coordinator | None = None
 
     setup_issues: dict[str, str] = field(default_factory=dict)
+    unifi_reads: UniFiReads | None = None
+    quality: QualityHistory | None = None
 
     def coordinators(self):
         """Single lifecycle inventory; feature removal cannot orphan a poller."""
@@ -55,8 +60,15 @@ class RuntimeData:
         return tuple(value for value in values if value is not None)
 
     async def shutdown(self):
-        for coordinator in reversed(self.coordinators()):
-            await coordinator.async_shutdown()
+        # Detach observers before stopping their sources. Always close the
+        # shared transport last, even if an individual cleanup fails.
+        async with AsyncExitStack() as cleanup:
+            if self.unifi_reads is not None:
+                cleanup.push_async_callback(self.unifi_reads.async_shutdown)
+            for coordinator in self.coordinators():
+                cleanup.push_async_callback(coordinator.async_shutdown)
+            if self.quality is not None:
+                cleanup.push_async_callback(self.quality.async_shutdown)
 
 
 type RouteConfigEntry = ConfigEntry[RuntimeData]

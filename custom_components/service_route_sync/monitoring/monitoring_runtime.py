@@ -35,7 +35,7 @@ class MonitoringRuntime:
     profile_name: str
 
 
-async def prepare_monitoring(hass, entry, settings):
+async def prepare_monitoring(hass, entry, settings, *, reads=None):
     profile = settings.get("monitoring_profile")
     if len(validate_profiles([profile])) != 1:
         raise ValueError("Monitoring requires exactly its separately configured profile")
@@ -88,7 +88,7 @@ async def prepare_monitoring(hass, entry, settings):
             "maintenance_minutes": settings.get("monitoring_maintenance_minutes", 2),
         },
     )
-    clients = ClientCoordinator(hass, entry, [profile])
+    clients = ClientCoordinator(hass, entry, [profile], reads=reads)
 
     async def read_windows(cursor):
         if windows is None:

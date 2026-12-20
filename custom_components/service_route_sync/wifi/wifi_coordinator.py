@@ -18,13 +18,13 @@ from .wifi_history import WifiHistory, WifiHistoryError
 _LOGGER = logging.getLogger(__name__)
 
 
-def prepare_wifi(hass, entry, settings):
+def prepare_wifi(hass, entry, settings, *, reads=None):
     """Build an entry-owned journal; opening and writes remain off the event loop."""
     identity = hashlib.sha256(entry.entry_id.encode()).hexdigest()
     history = WifiHistory(
         Path(hass.config.path(".storage", "service_route_sync_wifi", identity + ".sqlite"))
     )
-    return WifiCoordinator(hass, entry, settings, history)
+    return WifiCoordinator(hass, entry, settings, history, reads=reads)
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,8 +34,9 @@ class WirelessSnapshot:
 
 
 class WifiCoordinator(DataUpdateCoordinator[WirelessSnapshot]):
-    def __init__(self, hass, entry, settings, history=None):
-        self.backend = UniFiBackend(hass, settings)
+    def __init__(self, hass, entry, settings, history=None, *, reads=None):
+        self._reads = reads
+        self.backend = reads.backend if reads is not None else UniFiBackend(hass, settings)
         self.history = history
         super().__init__(
             hass,
@@ -47,14 +48,17 @@ class WifiCoordinator(DataUpdateCoordinator[WirelessSnapshot]):
 
     async def async_shutdown(self):
         await super().async_shutdown()
-        await self.backend.async_close()
+        if self._reads is None:
+            await self.backend.async_close()
 
     async def _async_update_data(self):
         try:
             async with asyncio.timeout(8):
-                rows = await self.backend.read_clients()
-            now = dt_util.utcnow()
-            clients = observe_wireless(rows, now)
+                if self._reads is None:
+                    rows, now = await self.backend.read_clients(), dt_util.utcnow()
+                else:
+                    rows, now = await self._reads.read_clients()
+            clients = await self.hass.async_add_executor_job(observe_wireless, rows, now)
             if self.history is not None:
                 await self.hass.async_add_executor_job(
                     self.history.record, now.timestamp(), clients

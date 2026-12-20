@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from ..backends.unifi import UniFiBackend
+from ..backends.unifi_reads import UniFiReads
 from .client_observation import ClientDataError, ClientObservation, canonical_mac, observe_client
 from ..routing.core import SyncError
 from ..runtime import RouteConfigEntry
@@ -53,17 +54,35 @@ class ClientSnapshot:
     clients: Mapping[str, ClientObservation]
 
 
+def _snapshot(profiles, clients, devices, clients_at, devices_at):
+    """Scan potentially large controller tables outside the HA event loop."""
+    observations = {
+        identity: observe_client(macs, clients, devices, clients_at, devices_at=devices_at)
+        for identity, macs in profiles.items()
+    }
+    # A newer device table cannot extend the station list's freshness or vice versa.
+    return ClientSnapshot(min(clients_at, devices_at), MappingProxyType(observations))
+
+
 class ClientCoordinator(DataUpdateCoordinator[ClientSnapshot]):
     """Publish only complete snapshots; a failed API call never implies offline."""
 
-    def __init__(self, hass: HomeAssistant, entry: RouteConfigEntry, profiles: object) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: RouteConfigEntry,
+        profiles: object,
+        *,
+        reads: UniFiReads | None = None,
+    ) -> None:
         self.entry = entry
         self.profiles = validate_profiles(profiles)
         self.profile_names = MappingProxyType(
             {row["id"]: row.get("name", row["id"]) for row in profiles}
         )
         settings = {**entry.data, **entry.options}
-        self.backend = UniFiBackend(hass, settings)
+        self._reads = reads
+        self.backend = reads.backend if reads is not None else UniFiBackend(hass, settings)
         super().__init__(
             hass,
             _LOGGER,
@@ -74,22 +93,27 @@ class ClientCoordinator(DataUpdateCoordinator[ClientSnapshot]):
 
     async def async_shutdown(self):
         await super().async_shutdown()
-        await self.backend.async_close()
+        if self._reads is None:
+            await self.backend.async_close()
 
     async def _async_update_data(self) -> ClientSnapshot:
         try:
             async with asyncio.timeout(8):
                 try:
                     async with asyncio.TaskGroup() as group:
-                        clients_task = group.create_task(self.backend.read_clients())
-                        devices_task = group.create_task(self.backend.read_devices())
+                        source = self._reads or self.backend
+                        clients_task = group.create_task(source.read_clients())
+                        devices_task = group.create_task(source.read_devices())
                 except* SyncError:
                     raise SyncError("Client observation request failed") from None
-            now = dt_util.utcnow()
-            observations = {
-                identity: observe_client(macs, clients_task.result(), devices_task.result(), now)
-                for identity, macs in self.profiles.items()
-            }
-            return ClientSnapshot(now, MappingProxyType(observations))
+            clients, devices = clients_task.result(), devices_task.result()
+            if self._reads is None:
+                clients_at = devices_at = dt_util.utcnow()
+            else:
+                clients, clients_at = clients
+                devices, devices_at = devices
+            return await self.hass.async_add_executor_job(
+                _snapshot, self.profiles, clients, devices, clients_at, devices_at
+            )
         except (SyncError, ClientDataError, TimeoutError):
             raise UpdateFailed("Unable to obtain valid client observations") from None

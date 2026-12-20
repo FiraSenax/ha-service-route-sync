@@ -1,5 +1,9 @@
 """Diagnostics intentionally omit credentials, topology and destination lists."""
 
+from homeassistant.util import dt as dt_util
+
+from .overview import read_health
+
 
 async def async_get_config_entry_diagnostics(hass, entry):
     runtime = entry.runtime_data
@@ -14,6 +18,8 @@ async def async_get_config_entry_diagnostics(hass, entry):
         "work_probe_enabled": runtime.work_probes is not None,
         "wifi_history_enabled": getattr(runtime, "wifi", None) is not None,
     }
+    if getattr(runtime, "unifi_reads", None) is not None:
+        report["unifi_reads"] = read_health(runtime, dt_util.utcnow().timestamp())
     if wifi := getattr(runtime, "wifi", None):
         data = wifi.data
         report["wifi"] = {

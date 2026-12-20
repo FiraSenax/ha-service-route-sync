@@ -1,5 +1,39 @@
 # Validation and compatibility
 
+## Release 0.7.0 preparation (2026-12-20)
+
+Local checks on Python 3.14.11 passed against **Home Assistant 2026.12.2**
+and **2026.12.3**. Each environment passed 225 unit, 52 gateway and 227 HA
+tests. The installed-package audits verified both JSON redirects for the
+four known orjson findings in each environment. The 14 frontend, 5 Chromium,
+26 CI helper and 5 workflow-policy tests also passed.
+
+The [overview](NETWORK_OVERVIEW.md) was exercised with a local HA runtime,
+its WebSocket command registry, a private HA Store, simulated peers and a
+synthetic dashboard in Chromium. Tests include denied access, different
+observation clocks, stale and contradictory evidence, restart gaps, pruning,
+readback failure, label escaping, keyboard input and narrow dark layouts.
+The tests did not contact a deployed HA instance, controller or gateway.
+
+### Controller request counts
+
+The [polling fixture](../tests_ha/test_unifi_polling.py) calls the real
+coordinators against a simulated HTTP transport for seconds 0 through 59.
+WAN polls every 10 seconds. Client profiles, Wi-Fi and the Monitoring client
+each poll every 30 seconds. Sequential first refreshes are followed by
+concurrent refreshes whenever timers coincide.
+
+| Schedule | Device reads | Station reads | Total |
+| --- | ---: | ---: | ---: |
+| Independent requests, aligned | 10 | 6 | 16 |
+| Shared requests, aligned | 6 | 2 | 8 |
+| Shared requests, staggered by 3 seconds | 10 | 6 | 16 |
+
+The two-second reuse window starts after a successful response. Real savings
+depend on enabled features, response times and timer alignment. These counts
+exclude route operations, feed requests, SSH and probes. Dashboard refreshes
+read the integration's current snapshot without adding controller calls.
+
 ## Release 0.6.1 preparation (2026-12-19)
 
 The Marketplace minimum is **2026.12.2**. The latest stable release resolved during

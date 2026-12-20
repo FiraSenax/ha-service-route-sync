@@ -8,6 +8,7 @@ from homeassistant.components.http import StaticPathConfig
 from .const import DOMAIN
 
 WIFI_CARD_URL = "/service_route_sync/frontend/wifi-history-card.js"
+OVERVIEW_CARD_URL = "/service_route_sync/frontend/network-overview-card.js"
 
 
 async def register_frontend(hass):
@@ -20,10 +21,11 @@ async def register_frontend(hass):
         await hass.http.async_register_static_paths(
             [
                 StaticPathConfig(
-                    WIFI_CARD_URL,
-                    str(Path(__file__).parent / "frontend" / "wifi-history-card.js"),
+                    url,
+                    str(Path(__file__).parent / "frontend" / Path(url).name),
                     cache_headers=False,
                 )
+                for url in (WIFI_CARD_URL, OVERVIEW_CARD_URL)
             ]
         )
         state["registered"] = True

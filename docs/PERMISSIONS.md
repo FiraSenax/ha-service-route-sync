@@ -81,6 +81,11 @@ Ordinary entity-control permission is insufficient. API callers cannot assign
 their own trusted automation context. Work-probe metrics also require an admin;
 client metrics use their entity read permissions.
 
+The network overview WebSocket requires an administrator for both entry
+discovery and snapshots. It includes bounded lists of destination networks.
+Treat screenshots as private. Loading the bundled JavaScript alone grants no
+access to observations. The card requires no additional controller permissions.
+
 Updates do not provision or broaden controller/SSH permissions. Current-schema
 updates preserve existing modes. Review the documented platform requirements
 before granting gateway access.

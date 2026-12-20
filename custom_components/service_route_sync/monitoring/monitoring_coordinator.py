@@ -29,6 +29,13 @@ class TimedObservation:
     observed_at: float
 
 
+@dataclass(frozen=True)
+class ProbeObservation(TimedObservation):
+    """Keep the original WAN clock separate from the oldest combined sample."""
+
+    wan_observed_at: float | None
+
+
 class MonitoringCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry, transaction, notifier, readers, *, publish_heartbeat=True):
         if set(readers) != {"api", "probe", "dns", "windows"}:
@@ -206,8 +213,26 @@ class MonitoringCoordinator(DataUpdateCoordinator):
             }
             measured = copy.deepcopy(row)
             measured["windows"] = {"agent": copy.deepcopy(batch.agent)}
+            # A slow LAN observation can expire before its WAN peer. Keep the
+            # incident engine's conservative combined timestamp unchanged.
+            probe = values[1]
+            wan = {}
+            if (
+                isinstance(probe, ProbeObservation)
+                and probe.wan_observed_at is not None
+                and 0 <= now - probe.wan_observed_at <= 45
+            ):
+                wan = {
+                    "observed_at": probe.wan_observed_at,
+                    "probes": {
+                        key: copy.deepcopy(probe.value[key])
+                        for key in ("wan_cf", "wan_google")
+                        if key in probe.value
+                    },
+                }
             self.metrics_snapshot = {
                 "observed_at": now,
+                "wan": wan,
                 "row": measured,
                 "sources": source_metadata,
                 "engine": self.transaction.store.state["engine"],

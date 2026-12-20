@@ -1,11 +1,13 @@
 """UniFi access using credentials explicitly supplied to this integration."""
 
+import asyncio
 from copy import deepcopy
 from dataclasses import dataclass
 import ipaddress
 from json import JSONDecodeError
 import logging
 import re
+from time import time
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, Fingerprint
 
@@ -25,28 +27,70 @@ class ApiRequest:
     data: dict | None = None
 
 
+def _validate_identities(rows):
+    """Validate MACs only for consumers that match records by MAC."""
+    identities = set()
+    for row in rows:
+        identity = canonical_mac(row.get("mac"))
+        if identity is None or identity in identities:
+            raise SyncError("Ambiguous UniFi observation identity")
+        identities.add(identity)
+
+
+def _observation_rows(response, *, clients):
+    """Validate shared response structure before retaining any observation."""
+    if not isinstance(response, dict):
+        raise SyncError("Unexpected UniFi observation response")
+    meta = response.get("meta", {})
+    rows = response.get("data")
+    if (
+        not isinstance(meta, dict)
+        or meta.get("rc", "ok") != "ok"
+        or not isinstance(rows, list)
+        or not all(isinstance(row, dict) for row in rows)
+    ):
+        raise SyncError("Unexpected UniFi observation response")
+    if clients:
+        _validate_identities(rows)
+    return rows
+
+
+def identity_records(rows):
+    _validate_identities(rows)
+    return deepcopy(rows)
+
+
+def gateway_records(rows):
+    """WAN telemetry identifies gateways by controller ID, independently of MACs."""
+    gateways = {}
+    for row in rows:
+        if "wan1" not in row and "wan2" not in row:
+            continue
+        device_id = row.get("_id")
+        if not isinstance(device_id, str) or not device_id or device_id in gateways:
+            raise SyncError("Ambiguous UniFi gateway identity")
+        gateways[device_id] = deepcopy(row)
+    return gateways
+
+
 class UniFiBackend:
-    async def _read_identity_records(self, request):
-        """Keep raw controller records private; callers publish parsed observations."""
-        response = await self._request(request)
-        rows = response.get("data") if isinstance(response, dict) else None
-        if not isinstance(rows, list):
-            raise SyncError("Unexpected UniFi observation response")
-        identities = set()
-        for row in rows:
-            identity = canonical_mac(row.get("mac")) if isinstance(row, dict) else None
-            if identity is None or identity in identities:
-                raise SyncError("Ambiguous UniFi observation identity")
-            identities.add(identity)
-        return deepcopy(rows)
+    async def read_client_rows(self):
+        """Internal transport snapshot, validated once before making private copies."""
+        response = await self._request(ApiRequest("get", "/stat/sta"))
+        return await asyncio.to_thread(_observation_rows, response, clients=True)
 
     async def read_clients(self):
         """Read only active clients using a fixed API path."""
-        return await self._read_identity_records(ApiRequest("get", "/stat/sta"))
+        return await asyncio.to_thread(deepcopy, await self.read_client_rows())
+
+    async def read_device_rows(self):
+        """Internal transport snapshot, before consumer-specific identity checks."""
+        response = await self._request(ApiRequest("get", "/stat/device"))
+        return await asyncio.to_thread(_observation_rows, response, clients=False)
 
     async def read_devices(self):
         """Read switch port records without accepting a host, path or credentials."""
-        return await self._read_identity_records(ApiRequest("get", "/stat/device"))
+        return await asyncio.to_thread(identity_records, await self.read_device_rows())
 
     def __init__(self, hass, settings):
         self.settings = dict(settings)
@@ -84,6 +128,8 @@ class UniFiBackend:
         ):
             raise SyncError("Configure this integration's own UniFi local API key")
         self._pinned_session = None
+        self.route_read_ok: bool | None = None
+        self.last_route_read: float | None = None
 
     async def async_close(self):
         if self._pinned_session is not None:
@@ -147,7 +193,23 @@ class UniFiBackend:
             return await read_json(response)
 
     async def read_routes(self):
-        response = await self._request(ApiRequest("get", "/trafficroutes"))
+        """Track actual controller reads separately from feed and write outcomes."""
+        try:
+            response = await self._request(ApiRequest("get", "/trafficroutes"))
+            routes = await asyncio.to_thread(self._route_records, response)
+        except SyncError:
+            self.route_read_ok = False
+            raise
+        self.route_read_ok = True
+        self.last_route_read = time()
+        return routes
+
+    @staticmethod
+    def _route_records(response):
+        if isinstance(response, dict):
+            meta = response.get("meta", {})
+            if not isinstance(meta, dict) or meta.get("rc", "ok") != "ok":
+                raise SyncError("Unexpected UniFi route response")
         rows = response.get("data") if isinstance(response, dict) else response
         if not isinstance(rows, list):
             raise SyncError("Unexpected UniFi route response")
@@ -170,21 +232,7 @@ class UniFiBackend:
 
     async def read_gateways(self) -> dict[str, dict]:
         """Read WAN-capable devices with this entry's credentials."""
-        response = await self._request(ApiRequest("get", "/stat/device"))
-        rows = response.get("data") if isinstance(response, dict) else None
-        if not isinstance(rows, list):
-            raise SyncError("Unexpected UniFi device response")
-        gateways = {}
-        for row in rows:
-            if not isinstance(row, dict):
-                raise SyncError("Unexpected UniFi device record")
-            if "wan1" not in row and "wan2" not in row:
-                continue
-            device_id = row.get("_id")
-            if not isinstance(device_id, str) or not device_id or device_id in gateways:
-                raise SyncError("Ambiguous UniFi gateway identity")
-            gateways[device_id] = deepcopy(row)
-        return gateways
+        return await asyncio.to_thread(gateway_records, await self.read_device_rows())
 
 
 async def read_controller(hass, settings, method, *, backend_factory=UniFiBackend):

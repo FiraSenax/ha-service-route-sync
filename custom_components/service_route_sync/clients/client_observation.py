@@ -82,7 +82,12 @@ def _radio_dbm(value: Any) -> float | None:
 
 
 def observe_client(
-    macs: Sequence[str], clients: Any, devices: Any, observed_at: datetime
+    macs: Sequence[str],
+    clients: Any,
+    devices: Any,
+    observed_at: datetime,
+    *,
+    devices_at: datetime | None = None,
 ) -> ClientObservation:
     """Match exact configured identities and preserve missing measurements.
 
@@ -91,7 +96,9 @@ def observe_client(
     active link for an offline or wireless client. Tied live port identities
     are explicitly ambiguous; input ordering must not select a random port.
     """
-    if observed_at.tzinfo is None or observed_at.utcoffset() is None:
+    if devices_at is None:
+        devices_at = observed_at
+    if any(stamp.utcoffset() is None for stamp in (observed_at, devices_at)):
         raise ClientDataError("Observation time must have a timezone")
     if not isinstance(macs, Sequence) or isinstance(macs, (str, bytes)) or not macs:
         raise ClientDataError("At least one explicit client identity is required")
@@ -132,8 +139,9 @@ def observe_client(
         except ipaddress.AddressValueError:
             pass
     candidates = []
+    device_time = devices_at.timestamp()
     for device in devices:
-        if not _fresh(device, now) or canonical_mac(device.get("mac")) is None:
+        if not _fresh(device, device_time) or canonical_mac(device.get("mac")) is None:
             continue
         table = device.get("port_table")
         if not isinstance(table, list):
@@ -150,7 +158,7 @@ def observe_client(
             if type(index) is not int or not 0 < index <= 65535:
                 continue
             seen = finite_number(last.get("last_seen"))
-            if seen is not None and seen > now:
+            if seen is not None and seen > device_time:
                 continue
             score = (port.get("up") is True and last.get("connected") is True, seen or 0)
             candidates.append((score, device, port))
@@ -190,5 +198,5 @@ def observe_client(
                 switch_uptime_s=finite_number(device.get("uptime")),
             )
     return ClientObservation(
-        observed_at, bool(active), connection, address, chosen, ambiguous, wifi
+        min(observed_at, devices_at), bool(active), connection, address, chosen, ambiguous, wifi
     )

@@ -139,8 +139,8 @@ scope and the limits of the live evidence.
 
 ## Installation and updates
 
-Update Home Assistant to **2026.12.2 or newer** before installing 0.6.1.
-Version 0.6.1 uses configuration schema 2.1. Existing installations on this schema
+Update Home Assistant to **2026.12.2 or newer** before installing 0.7.0.
+Version 0.7.0 uses configuration schema 2.1. Existing installations on this schema
 keep their configuration, entity IDs, accepted cursors, history and operating
 modes. Back up Home Assistant before updating. Automatic upgrades from earlier
 experimental schemas are not supported; new users configure the integration
@@ -149,6 +149,10 @@ through its setup flow.
 Keep at least one feature enabled per entry. To pause everything, disable the
 entry in Home Assistant. If you already saved an empty configuration on an older
 release, select a service or re-enable a feature in the entry's options.
+
+The [network overview](NETWORK_OVERVIEW.md) is an optional dashboard resource.
+WAN and Monitoring entries collect a bounded quality history locally on update.
+No new key, route permissions or gateway installation is required for the card.
 
 The gateway is a separate deployment. Monitoring uses the restricted command
 `service-route-sync monitoring-client v1` with `monitoring_client_observer.py`
