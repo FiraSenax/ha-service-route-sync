@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, patch
 from homeassistant.core import HomeAssistant
 
 from custom_components.service_route_sync.clients.client_metrics import ProbeObservation
+from custom_components.service_route_sync.monitoring.monitoring_engine import pc_monitoring_status
 from custom_components.service_route_sync.network.network import parse_gateway
 from custom_components.service_route_sync.network.quality import QualityHistory, quality_summary
 from custom_components.service_route_sync.probes.work_probes import WorkProbe
@@ -174,6 +175,40 @@ class IndicationTests(unittest.TestCase):
         snapshot["engine"].clear()
         snapshot["row"]["planned_link_test"] = True
         self.assertEqual(quality_summary(runtime, NOW)["indication"]["area"], "none")
+
+    def test_partial_lan_replies_establish_activity_without_windows(self):
+        runtime = RuntimeData(monitoring=monitoring())
+        incidents = runtime.monitoring.incidents
+        snapshot = incidents.metrics_snapshot
+        row = snapshot["row"]
+        row.update(api_ok=True, probe_ok=True)
+        row["probes"]["lan"] = {"loss": 33, "avg": 4, "max": 7, "rc": 0}
+
+        def indication():
+            incidents.data["pc_monitoring"] = pc_monitoring_status(
+                row, snapshot["engine"], NOW.timestamp()
+            )
+            return quality_summary(runtime, NOW)["indication"]
+
+        self.assertEqual(indication(), {"area": "client", "evidence": ["client_loss"]})
+        self.assertEqual(incidents.data["pc_monitoring"], "no_pc_evidence")
+        for key in ("api", "probe"):
+            snapshot["sources"][key]["observed_at"] -= 46
+            self.assertNotEqual(indication()["area"], "client")
+            snapshot["sources"][key]["observed_at"] = NOW.timestamp()
+        row["planned_link_test"] = True
+        self.assertNotEqual(indication()["area"], "client")
+        row["planned_link_test"] = False
+        snapshot["engine"]["expected_power_off"] = True
+        self.assertNotEqual(indication()["area"], "client")
+        snapshot["engine"].clear()
+        row["port"]["up"] = False
+        self.assertNotEqual(indication()["area"], "client")
+        row["port"]["up"] = True
+        row["probes"]["lan"] = {"loss": 100, "avg": None, "max": None, "rc": 1}
+        self.assertEqual(indication()["area"], "unknown")
+        row["windows"] = {"agent": {"last_keepalive": NOW.timestamp() - 3}}
+        self.assertEqual(indication()["area"], "client")
 
     def test_verified_online_client_and_https_failure_are_separate_evidence(self):
         runtime = RuntimeData(monitoring=monitoring())

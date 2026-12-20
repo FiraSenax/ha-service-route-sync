@@ -4,7 +4,7 @@
 
 ## 0.7.0 — Network overview and shared UniFi observations
 
-- Add an optional [network overview card](docs/NETWORK_OVERVIEW.md) for administrators in English and German. See WAN speeds, monitored clients, Wi-Fi, destination changes and the last successful UniFi reads in one place. Existing dashboards stay unchanged.
+- Add an optional [network overview card](https://github.com/FiraSenax/ha-service-route-sync/blob/v0.7.0/docs/NETWORK_OVERVIEW.md) for administrators in English and German. See WAN speeds, monitored clients, Wi-Fi, destination changes and the last successful UniFi reads in one place. Existing dashboards stay unchanged.
 - Share device and client reads within a single entry for up to two seconds. Four observers made 8 requests instead of 16 in a simulated minute with aligned polling. Savings depend on timing. Route operations always use fresh reads.
 - Keep up to 24 hours of local WAN latency and link samples. Monitoring adds packet loss and round-trip times for its two ping targets. Gaps stay visible when data is missing.
 - Show evidence for investigating the gateway, upstream connection, DNS or a client. These hints never trigger an action.

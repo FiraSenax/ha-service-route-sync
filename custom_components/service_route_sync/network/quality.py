@@ -128,20 +128,25 @@ def _measurements(runtime, snapshot, now, prior_conflicts):
     return points, conflicts
 
 
-def _client_loss(runtime, snapshot, now):
-    """Only attribute a LAN probe to a currently active, verified client."""
+def _client_loss(runtime, snapshot, now) -> bool | None:
+    """Return None if loss is real but client activity cannot be established."""
     row = snapshot.get("row", {})
+    uncertain = False
     if (
         _source(snapshot, "api", now)
         and _source(snapshot, "probe", now)
         and row.get("port", {}).get("up") is True
         and not row.get("planned_link_test")
         and not snapshot["engine"].get("expected_power_off")
-        and runtime.monitoring.incidents.data.get("pc_monitoring") == "active"
     ):
         loss = finite_number(row.get("probes", {}).get("lan", {}).get("loss"), maximum=100)
         if loss is not None and loss > 0:
-            return True
+            # Notification eligibility is deliberately stricter. Even without
+            # a Windows heartbeat, a partial reply proves this client responded.
+            status = runtime.monitoring.incidents.data.get("pc_monitoring")
+            if status == "active" or (status == "no_pc_evidence" and loss < 100):
+                return True
+            uncertain = True
 
     probes = _data(runtime.client_probes, now, 20)
     clients = _data(runtime.clients, now, 75) if probes else None
@@ -159,7 +164,7 @@ def _client_loss(runtime, snapshot, now):
                 and probe.loss > 0
             ):
                 return True
-    return False
+    return None if uncertain else False
 
 
 def _indication(runtime, snapshot, points, conflict, now):
@@ -192,6 +197,8 @@ def _indication(runtime, snapshot, points, conflict, now):
         if _source(snapshot, name, now) and type(result.get("ok")) is bool
     ]
     client = _client_loss(runtime, snapshot, now)
+    if client is None:
+        return {"area": "unknown", "evidence": ["incomplete"]}
     if False in dns and (clear or True in dns) and not client:
         return {"area": "dns", "evidence": ["dns_failed"]}
     if clear and client and False not in dns:

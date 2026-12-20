@@ -63,7 +63,7 @@ when automatic route updates are enabled.
 | Router | A WAN link explicitly reports down without conflicting observations for the same role. Check the carrier, cable and gateway. |
 | Upstream | Both Monitoring ping targets show packet loss, or both averages exceed 80 ms. If WAN observation is enabled, a link must also be up. This points to the monitored path and cannot establish provider responsibility. |
 | DNS | A resolver check fails while the other resolver succeeds or both ping paths look healthy. |
-| Client | A verified, active client path has loss while both Monitoring ping targets have zero loss and at most 80 ms average latency. |
+| Client | A verified, active client path has loss while both Monitoring ping targets have zero loss and at most 80 ms average latency. Partial LAN replies establish activity even without a Windows heartbeat. Total LAN loss alone leaves activity unknown. |
 | Unknown | Evidence is insufficient or conflicting, or an endpoint check alone failed. |
 
 UniFi availability is never converted into packet loss. Packet loss comes
