@@ -1,6 +1,7 @@
 """Integration constants."""
 
 DOMAIN = "service_route_sync"
+DISPLAY_NAME = "Service Route Sync for UniFi"
 PLATFORMS = ["sensor", "button", "switch", "binary_sensor"]
 DEFAULTS = {
     "ipv6": True,

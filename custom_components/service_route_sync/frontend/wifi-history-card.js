@@ -1,4 +1,5 @@
 /* Private Wi-Fi history: authenticated HA websocket, text-only DOM rendering. */
+const DISPLAY_NAME = "Service Route Sync for UniFi";
 const TEXT = {
   en: {
     title: "Wi-Fi history",
@@ -13,7 +14,7 @@ const TEXT = {
     loadError: "History could not be loaded. Please try again.",
     empty: "No records available.",
     count: number => `${number} records on this page`,
-    description: "Protected Wi-Fi history from Service Route Sync",
+    description: `Protected Wi-Fi history from ${DISPLAY_NAME}`,
   },
   de: {
     title: "WLAN-Historie",
@@ -28,7 +29,7 @@ const TEXT = {
     loadError: "Historie konnte nicht geladen werden. Bitte erneut versuchen.",
     empty: "Keine Datensätze vorhanden.",
     count: number => `${number} Datensätze auf dieser Seite`,
-    description: "Geschützte WLAN-Historie von Service Route Sync",
+    description: `Geschützte WLAN-Historie von ${DISPLAY_NAME}`,
   },
 };
 
@@ -74,7 +75,7 @@ export class WifiHistoryCard extends HTMLElement {
 
   setConfig(config) {
     if (typeof config.entry_id !== "string" || !config.entry_id.trim()) {
-      throw new Error("Service Route Sync: entry_id is required");
+      throw new Error(`${DISPLAY_NAME} requires an entry_id`);
     }
     this.config = { entry_id: config.entry_id };
     this.reset();

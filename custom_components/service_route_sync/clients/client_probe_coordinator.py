@@ -6,6 +6,7 @@ import logging
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from ..const import DISPLAY_NAME
 from ..backends.client_probe_ssh import ClientProbeSSHConfig, read_client_probes
 from ..backends.gateway_ssh import GatewayTransportError
 from .client_coordinator import validate_profiles
@@ -30,7 +31,7 @@ class ClientProbeCoordinator(DataUpdateCoordinator[ClientProbeSnapshot]):
         super().__init__(
             hass,
             _LOGGER,
-            name="Service Route Sync client probes",
+            name=f"{DISPLAY_NAME} client probes",
             config_entry=entry,
             update_interval=timedelta(seconds=5),
         )

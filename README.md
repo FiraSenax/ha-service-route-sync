@@ -1,4 +1,6 @@
-# Service Route Sync
+# Service Route Sync for UniFi
+
+Keep gaming and cloud destinations up to date in existing UniFi routes. Monitor WAN quality, Wi-Fi and connected devices from a [Home Assistant dashboard](docs/NETWORK_OVERVIEW.md).
 
 [Architecture and security boundaries](docs/ARCHITECTURE.md) · [Validation and compatibility](docs/VALIDATION.md) · [Security policy](SECURITY.md)
 
@@ -6,11 +8,11 @@
 
 [![Tests](https://github.com/FiraSenax/ha-service-route-sync/actions/workflows/tests.yml/badge.svg)](https://github.com/FiraSenax/ha-service-route-sync/actions/workflows/tests.yml)
 
-Service Route Sync keeps the destination IP prefixes of selected games and cloud services in existing UniFi traffic routes up to date. It runs inside Home Assistant, uses its own explicitly configured local UniFi API key, and needs no external scheduler.
+The integration runs inside Home Assistant and uses its own local UniFi Network API key. Choose which services to sync and which devices to monitor. You can use monitoring on its own.
 
 **Route changes start in preview mode.** Controller access and route write/restore paths have automated tests with simulated backends. This release still requires live validation in your setup before automatic writes.
 
-**Release 0.7.0 requires Home Assistant 2026.12.2 or newer.** Install the [Home Assistant security update](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/) first. Existing entries on configuration schema 2.1 keep their settings and history. To pause all features, disable the entry in Home Assistant. See [configuration and updates](docs/CONFIGURATION.md) for supported upgrades.
+**Updating from Service Route Sync?** Install 0.7.1 under **Settings → Updates** and restart Home Assistant. The Marketplace downloads the ZIP automatically. Your existing entry keeps its name, settings, entity IDs and history on schema 2.1. See [configuration and updates](docs/CONFIGURATION.md) for supported upgrades.
 
 The project is at an early community-release stage. Automated checks and one live installation provide evidence for the documented behavior; a broader HA/controller/firmware compatibility matrix is still needed. The [validation record](docs/VALIDATION.md) lists exact test environments and remaining work.
 
@@ -47,9 +49,9 @@ For monitored clients, **Connection type** reports wired, Wi-Fi, or disconnected
 
 The Marketplace uses the minimum Home Assistant version in [`hacs.json`](hacs.json), currently **2026.12.2**. CI tests the declared minimum and the latest stable Home Assistant release on every run; the live check used **2026.10.3**. Routing and controller observations require a reachable UniFi OS controller with the [documented compatibility endpoints](docs/CONFIGURATION.md#unifi-connection) and a dedicated local Network API key. Required operations and controller permission limits are documented in [Permissions](docs/PERMISSIONS.md).
 
-1. In Home Assistant, open **Settings → Marketplace** and search for **Service Route Sync**.
-2. Select **Service Route Sync** and install it. After an update, restart Home Assistant when prompted.
-3. In **Settings → Devices & services**, add **Service Route Sync**.
+1. In Home Assistant, open **Settings → Marketplace** and search for **Service Route Sync for UniFi**.
+2. Select the integration and install it.
+3. In **Settings → Devices & services**, add **Service Route Sync for UniFi**.
 4. Enter the controller host, port, site and dedicated local Network API key, then select services and cloud filters. No username/password login is used.
 5. Bind each service to its own existing UniFi IP route. Create those routes in UniFi first, with the intended WAN and device or network scope.
 
@@ -67,7 +69,7 @@ After setup, Home Assistant provides:
 - **Automatic route updates:** off by default. Enabling it starts a fresh check.
 - **Restore last route update:** restores one saved route update while automation is off, if nobody has changed the route since.
 
-Route controls, including refresh and restore, require an administrator or a trusted HA automation context. Disable any other script or integration that writes the same UniFi routes before enabling automatic updates. Configure one Service Route Sync entry per controller endpoint and site.
+Route controls, including refresh and restore, require an administrator or a trusted HA automation context. Disable any other script or integration that writes the same UniFi routes before enabling automatic updates. Configure one entry per controller endpoint and site.
 
 The default refresh interval is 24 hours and can be set from one hour to one week. Successfully fetched public feeds are cached for one hour. A refresh during that window reuses the feed but reads the router again. Changing the controller connection or route-policy settings turns automatic route updates off. Editing independent monitoring, Wi-Fi or IPv6 settings preserves the route automation mode.
 

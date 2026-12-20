@@ -8,6 +8,7 @@ from types import MappingProxyType
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
+from ..const import DISPLAY_NAME
 from .work_probes import TARGETS, probe_work_endpoint
 
 _LOGGER = logging.getLogger(__name__)
@@ -19,7 +20,7 @@ class WorkProbeCoordinator(DataUpdateCoordinator):
         super().__init__(
             hass,
             _LOGGER,
-            name="Service Route Sync work endpoints",
+            name=f"{DISPLAY_NAME} work endpoints",
             config_entry=entry,
             update_interval=timedelta(seconds=60),
         )

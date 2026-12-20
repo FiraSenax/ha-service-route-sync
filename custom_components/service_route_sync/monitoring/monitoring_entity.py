@@ -4,7 +4,7 @@ from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN
+from ..const import DISPLAY_NAME, DOMAIN
 
 
 class MonitoringEntity(CoordinatorEntity):
@@ -20,7 +20,7 @@ class MonitoringEntity(CoordinatorEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{entry_id}_monitoring")},
             name=runtime.profile_name,
-            manufacturer="Service Route Sync",
+            manufacturer=DISPLAY_NAME,
             model="Network diagnostics",
         )
 

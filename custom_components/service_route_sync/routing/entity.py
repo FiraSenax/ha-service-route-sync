@@ -3,7 +3,7 @@
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from ..const import DOMAIN
+from ..const import DISPLAY_NAME, DOMAIN
 
 
 class RouteEntity(CoordinatorEntity):
@@ -16,6 +16,6 @@ class RouteEntity(CoordinatorEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.entry.entry_id)},
             name=coordinator.entry.title,
-            manufacturer="Service Route Sync",
+            manufacturer=DISPLAY_NAME,
             model="UniFi service destination sync",
         )

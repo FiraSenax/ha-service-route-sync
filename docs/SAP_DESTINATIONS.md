@@ -1,6 +1,6 @@
 # SAP-Zielnetze
 
-Service Route Sync behandelt SAP derzeit als **manuell gepflegte Ziel-CIDRs**. Die Integration leitet aus dem Wort „SAP“ keine vollständige, sichere IP-Liste ab. SAP Cloud ALM, BTP Cloud Foundry, S/4HANA und weitere SAP-Dienste haben unterschiedliche Endpunkte.
+Für SAP verwendet Service Route Sync for UniFi **manuell gepflegte Ziel-CIDRs**. SAP Cloud ALM, BTP Cloud Foundry, S/4HANA und weitere SAP-Dienste haben unterschiedliche Endpunkte. Trage nur die für deine Dienste dokumentierten Zielnetze ein.
 
 Für SAP Cloud ALM veröffentlicht SAP [regionale IP-Adressbereiche](https://help.sap.com/docs/cloud-alm/setup-administration/region-specific-ip-address-ranges?locale=en-US). Die Tabelle unterscheidet:
 

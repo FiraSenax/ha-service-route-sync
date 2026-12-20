@@ -14,6 +14,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from ..const import DISPLAY_NAME
 from ..backends.gateway_ssh import GatewayTransportError
 from ..backends.ipv6_actor_ssh import (
     ActorStatus,
@@ -84,7 +85,7 @@ class IPv6Coordinator(DataUpdateCoordinator[IPv6RuntimeStatus]):
         super().__init__(
             hass,
             _LOGGER,
-            name="Service Route Sync IPv6 policy",
+            name=f"{DISPLAY_NAME} IPv6 policy",
             config_entry=entry,
             update_interval=timedelta(seconds=10),
         )

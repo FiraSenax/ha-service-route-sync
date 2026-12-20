@@ -12,7 +12,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from ..backends.unifi import UniFiBackend
-from ..const import DOMAIN
+from ..const import DISPLAY_NAME, DOMAIN
 from .catalog import CATALOG
 from .core import SyncError, apply_plan, build_plans, restore_backup, route_prefixes
 from .providers import FeedClient
@@ -65,7 +65,7 @@ class RouteCoordinator(DataUpdateCoordinator):
         super().__init__(
             hass,
             _LOGGER,
-            name="Service Route Sync",
+            name=DISPLAY_NAME,
             config_entry=entry,
             update_interval=self.normal_interval,
         )
@@ -178,7 +178,7 @@ class RouteCoordinator(DataUpdateCoordinator):
                 # A failed read must recover sooner than the normal daily poll,
                 # including when only the WAN feature could initialize at boot.
                 self.update_interval = timedelta(minutes=1)
-                raise UpdateFailed(f"Service route sync stopped ({type(exc).__name__})") from None
+                raise UpdateFailed(f"Route update stopped ({type(exc).__name__})") from None
 
     async def set_automatic(self, enabled):
         async with self.lock:

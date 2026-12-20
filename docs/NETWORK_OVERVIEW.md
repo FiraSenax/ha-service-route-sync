@@ -1,12 +1,12 @@
 # Network overview
 
-The optional dashboard card shows one Service Route Sync entry at a time. Both the
+The optional dashboard card shows one integration entry at a time. Both the
 entry list and the measurements require a signed-in Home Assistant administrator.
 No API key, SSH key or address belongs in the card configuration.
 
 ## Setup
 
-1. Install Service Route Sync 0.7.0 or later and restart Home Assistant.
+1. Install **Service Route Sync for UniFi** and restart Home Assistant. The card is available from version 0.7.0.
 2. Add `/service_route_sync/frontend/network-overview-card.js` as a JavaScript
    module in the dashboard resources. Reload the browser after adding the module.
 3. Add a manual card using the configuration below. The card selects the only

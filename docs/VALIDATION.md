@@ -1,5 +1,23 @@
 # Validation and compatibility
 
+## Release 0.7.1 preparation (2026-12-20)
+
+On Python 3.14.11, **Home Assistant 2026.12.2 and 2026.12.3** each passed
+226 unit, 52 gateway and 233 HA tests. The 15 frontend tests, 5 Chromium
+scenarios, 37 CI helper tests and 5 workflow-policy tests also passed.
+
+The local Marketplace installer in both HA versions installed the 110-file
+ZIP into a new directory and updated a copy of the 0.7.0 tag in place.
+Separate trials with missing and truncated packages restored all 110 original
+files and retained the installed version. The tests used temporary HA config
+directories and simulated catalog and download responses. They covered the
+display name and download counter with synthetic data. They did not run a
+live controller, restart a deployed HA instance or measure installations.
+
+The release tests exercise a draft, asset upload, readback and publication
+with simulated GitHub responses. The package was byte-identical on Python
+3.14 and 3.15. See the [release checks](RELEASING.md#marketplace-package).
+
 ## Release 0.7.0 preparation (2026-12-20)
 
 Local checks on Python 3.14.11 passed against **Home Assistant 2026.12.2**

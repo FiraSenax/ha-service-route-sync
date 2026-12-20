@@ -10,6 +10,7 @@ import re
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from ..const import DISPLAY_NAME
 from ..backends.frigate_ssh import (
     FrigateStatusSSHConfig,
     FrigateRestartSSHConfig,
@@ -44,7 +45,7 @@ class FrigateActorCoordinator(DataUpdateCoordinator[FrigateObservation]):
         super().__init__(
             hass,
             _LOGGER,
-            name="Service Route Sync Frigate status",
+            name=f"{DISPLAY_NAME} Frigate status",
             config_entry=entry,
             update_interval=timedelta(seconds=30),
         )

@@ -46,6 +46,7 @@ test("all strings including indication evidence have a German counterpart", () =
     }
   }
   assert.equal(window.customCards[0].type, "service-route-sync-network-overview");
+  assert.ok(window.customCards[0].description.includes("Service Route Sync for UniFi"));
 });
 
 test("nonadmins cannot list entries or request details, even via refresh", async t => {

@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from ..const import DISPLAY_NAME
 from ..backends.unifi import UniFiBackend
 from ..backends.unifi_reads import UniFiReads
 from .client_observation import ClientDataError, ClientObservation, canonical_mac, observe_client
@@ -86,7 +87,7 @@ class ClientCoordinator(DataUpdateCoordinator[ClientSnapshot]):
         super().__init__(
             hass,
             _LOGGER,
-            name="Service Route Sync clients",
+            name=f"{DISPLAY_NAME} clients",
             config_entry=entry,
             update_interval=timedelta(seconds=30),
         )

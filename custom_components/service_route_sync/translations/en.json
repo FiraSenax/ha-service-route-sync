@@ -165,7 +165,7 @@
     "abort": {
       "router_unavailable": "The selected UniFi controller is unavailable.",
       "no_routes": "Create suitable IP-based routes on your UniFi gateway first.",
-      "already_configured": "Service Route Sync is already configured for this UniFi controller.",
+      "already_configured": "Service Route Sync for UniFi is already configured for this controller.",
       "no_gateways": "The UniFi controller exposes no supported gateway with WAN telemetry.",
       "observer_address_unavailable": "The selected gateway has no valid local IP address.",
       "observer_key_unavailable": "Unable to safely prepare the dedicated observer key.",
@@ -423,7 +423,7 @@
     "abort": {
       "router_unavailable": "The selected UniFi controller is unavailable.",
       "no_routes": "Create suitable IP-based routes on your UniFi gateway first.",
-      "already_configured": "Service Route Sync is already configured for this UniFi controller.",
+      "already_configured": "Service Route Sync for UniFi is already configured for this controller.",
       "no_gateways": "The UniFi controller exposes no supported gateway with WAN telemetry.",
       "observer_address_unavailable": "The selected gateway has no valid local IP address.",
       "observer_key_unavailable": "Unable to safely prepare the dedicated observer key.",

@@ -8,7 +8,7 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN
+from ..const import DISPLAY_NAME, DOMAIN
 
 
 class WifiStatusSensor(CoordinatorEntity, SensorEntity):
@@ -24,7 +24,7 @@ class WifiStatusSensor(CoordinatorEntity, SensorEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{identity}_wifi")},
             name="Wi-Fi history",
-            manufacturer="Service Route Sync",
+            manufacturer=DISPLAY_NAME,
             model="UniFi wireless monitoring",
         )
         if key == "last_observation":

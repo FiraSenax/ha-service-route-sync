@@ -1,4 +1,4 @@
-# Service Route Sync
+# Service Route Sync for UniFi
 
 This repository is a HACS integration in `custom_components/service_route_sync`.
 Read `docs/ARCHITECTURE.md`, `docs/PERMISSIONS.md` and `docs/RELEASING.md` before

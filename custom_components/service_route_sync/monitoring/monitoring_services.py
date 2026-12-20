@@ -10,7 +10,7 @@ from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.service import async_register_admin_service
 
-from ..const import DOMAIN
+from ..const import DISPLAY_NAME, DOMAIN
 from .monitoring_store import (
     MonitoringCheckpointError,
     MonitoringCheckpointStore,
@@ -47,7 +47,7 @@ def register_monitoring_services(hass):
             raise ServiceValidationError("An authenticated administrator is required for import")
         entry = hass.config_entries.async_get_entry(call.data["entry_id"])
         if entry is None or entry.domain != DOMAIN:
-            raise ServiceValidationError("Unknown Service Route Sync entry")
+            raise ServiceValidationError(f"Unknown {DISPLAY_NAME} entry")
         async with locks.setdefault(entry.entry_id, asyncio.Lock()):
             settings = {**entry.data, **entry.options}
             runtime = getattr(entry, "runtime_data", None)

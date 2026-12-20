@@ -6,7 +6,7 @@ no personal helper names are used as fallbacks.
 
 ## UniFi connection
 
-In **Settings → Devices & services → Service Route Sync**, enter the controller
+In **Settings → Devices & services → Service Route Sync for UniFi**, enter the controller
 host (without a URL scheme), HTTPS port, site and a dedicated **local UniFi
 Network API key** created in the controller's Integrations settings. This is the
 only authentication method; no username or password is requested. The official
@@ -17,7 +17,7 @@ creating the key.
 Normal TLS verification is used unless you supply an independently verified
 SHA-256 certificate fingerprint. A self-signed certificate requires that
 fingerprint. Leaving the API key empty when editing options preserves the key
-already saved by Service Route Sync.
+already saved by the integration.
 
 Controller-dependent features require these settings. Entries missing their own
 connection settings request reauthentication; public HTTPS probes can run without
@@ -139,12 +139,18 @@ scope and the limits of the live evidence.
 
 ## Installation and updates
 
-Update Home Assistant to **2026.12.2 or newer** before installing 0.7.0.
-Version 0.7.0 uses configuration schema 2.1. Existing installations on this schema
+Update Home Assistant to **2026.12.2 or newer** before installing 0.7.1.
+Version 0.7.1 uses configuration schema 2.1. Existing installations on this schema
 keep their configuration, entity IDs, accepted cursors, history and operating
 modes. Back up Home Assistant before updating. Automatic upgrades from earlier
 experimental schemas are not supported; new users configure the integration
 through its setup flow.
+
+Starting with 0.7.1, the Marketplace lists **Service Route Sync for UniFi**.
+Choose the existing update under **Settings → Updates** and restart Home Assistant.
+The Marketplace installs the release ZIP into the same `custom_components/service_route_sync`
+folder. Keep the existing entry, even if its title still reads **Service Route Sync**.
+Custom titles, dashboard resource URLs and automation references stay the same.
 
 Keep at least one feature enabled per entry. To pause everything, disable the
 entry in Home Assistant. If you already saved an empty configuration on an older

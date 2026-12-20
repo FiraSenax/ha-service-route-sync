@@ -17,6 +17,11 @@ function card() {
 }
 const page = { columns: Array(17).fill("field"), rows: [Array(17).fill(null)], after: 1, ceiling: 1, more: false };
 
+test("card picker shows the integration's new name and keeps the existing card type", () => {
+  assert.equal(window.customCards[0].type, "service-route-sync-wifi-history");
+  assert.ok(window.customCards[0].description.includes("Service Route Sync for UniFi"));
+});
+
 test("nonadmin never requests private history", async () => {
   const value = card();
   value._hass = { user: { is_admin: false }, callWS() { assert.fail("Unauthorized read"); } };
