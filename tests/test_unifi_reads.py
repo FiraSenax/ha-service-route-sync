@@ -165,3 +165,22 @@ class SharedReadTests(unittest.IsolatedAsyncioTestCase):
             await self.reads.read_devices()
         await self.reads.async_shutdown()
         session.close.assert_awaited_once()
+
+    async def test_shutdown_discards_copies_still_in_progress_after_the_http_request(self):
+        for method in ("read_clients", "read_devices", "read_gateways"):
+            with self.subTest(method=method):
+                reads = UniFiReads(None, CONNECTION)
+                self.addAsyncCleanup(reads.async_shutdown)
+                reads.backend._key_request = AsyncMock(return_value={"data": []})
+                read = getattr(reads, method)
+                await read()  # Cache hit on the next call, only the private copy is pending.
+
+                async def finish_during_shutdown(transform, rows):
+                    await reads.async_shutdown()
+                    return transform(rows)
+
+                with (
+                    patch.object(asyncio, "to_thread", side_effect=finish_during_shutdown),
+                    self.assertRaises(asyncio.CancelledError),
+                ):
+                    await read()

@@ -111,17 +111,23 @@ class UniFiReads:
             self._backend = UniFiBackend(self._hass, self._settings)
         return self._backend
 
+    async def _read(self, endpoint, fetch, transform):
+        rows, observed_at = await endpoint.get(fetch)
+        result = await asyncio.to_thread(transform, rows)
+        # The HTTP task may already have finished when shutdown cancels it.
+        # Never pass a late private copy to an unloaded observer.
+        if self._closed:
+            raise asyncio.CancelledError
+        return result, observed_at
+
     async def read_clients(self):
-        rows, observed_at = await self._clients.get(self.backend.read_client_rows)
-        return await asyncio.to_thread(deepcopy, rows), observed_at
+        return await self._read(self._clients, self.backend.read_client_rows, deepcopy)
 
     async def read_devices(self):
-        rows, observed_at = await self._devices.get(self.backend.read_device_rows)
-        return await asyncio.to_thread(identity_records, rows), observed_at
+        return await self._read(self._devices, self.backend.read_device_rows, identity_records)
 
     async def read_gateways(self):
-        rows, observed_at = await self._devices.get(self.backend.read_device_rows)
-        return await asyncio.to_thread(gateway_records, rows), observed_at
+        return await self._read(self._devices, self.backend.read_device_rows, gateway_records)
 
     def status(self):
         """Expose only request health, keeping controller records and exceptions private."""

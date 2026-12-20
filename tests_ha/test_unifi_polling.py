@@ -19,7 +19,10 @@ from custom_components.service_route_sync.clients.client_coordinator import Clie
 from custom_components.service_route_sync.monitoring import monitoring_runtime
 from custom_components.service_route_sync.network.network_coordinator import NetworkCoordinator
 from custom_components.service_route_sync.runtime import RuntimeData
-from custom_components.service_route_sync.wifi.wifi_coordinator import prepare_wifi
+from custom_components.service_route_sync.wifi.wifi_coordinator import (
+    observe_wireless,
+    prepare_wifi,
+)
 
 
 class SharedPollingTests(unittest.IsolatedAsyncioTestCase):
@@ -205,3 +208,22 @@ class SharedPollingTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(runtime.clients.last_update_success)
         self.assertFalse(runtime.unifi_reads.status()["clients"]["ok"])
         self.assertEqual(runtime.unifi_reads.status()["devices"], status["devices"])
+
+    async def test_shutdown_during_wifi_processing_does_not_queue_a_history_write(self):
+        runtime = await self.runtime(True)
+        submit = self.hass.async_add_executor_job
+
+        async def shutdown_during_scan(function, *args):
+            result = await submit(function, *args)
+            if function is observe_wireless:
+                await runtime.shutdown()
+            return result
+
+        with (
+            patch.object(self.hass, "async_add_executor_job", side_effect=shutdown_during_scan),
+            patch.object(runtime.wifi.history, "record") as record,
+        ):
+            await runtime.wifi.async_refresh()
+            record.assert_not_called()
+        self.assertIsInstance(runtime.wifi.last_exception, asyncio.CancelledError)
+        self.assertIsNone(runtime.wifi.data)

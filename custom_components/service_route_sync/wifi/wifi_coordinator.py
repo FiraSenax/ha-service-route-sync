@@ -38,6 +38,7 @@ class WifiCoordinator(DataUpdateCoordinator[WirelessSnapshot]):
         self._reads = reads
         self.backend = reads.backend if reads is not None else UniFiBackend(hass, settings)
         self.history = history
+        self._stopped = False
         super().__init__(
             hass,
             _LOGGER,
@@ -47,6 +48,7 @@ class WifiCoordinator(DataUpdateCoordinator[WirelessSnapshot]):
         )
 
     async def async_shutdown(self):
+        self._stopped = True
         await super().async_shutdown()
         if self._reads is None:
             await self.backend.async_close()
@@ -59,10 +61,14 @@ class WifiCoordinator(DataUpdateCoordinator[WirelessSnapshot]):
                 else:
                     rows, now = await self._reads.read_clients()
             clients = await self.hass.async_add_executor_job(observe_wireless, rows, now)
+            if self._stopped:
+                raise asyncio.CancelledError
             if self.history is not None:
                 await self.hass.async_add_executor_job(
                     self.history.record, now.timestamp(), clients
                 )
+                if self._stopped:
+                    raise asyncio.CancelledError
             return WirelessSnapshot(now, clients)
         except (SyncError, WifiDataError, WifiHistoryError, OSError, TimeoutError):
             raise UpdateFailed("Unable to obtain complete wireless observations") from None

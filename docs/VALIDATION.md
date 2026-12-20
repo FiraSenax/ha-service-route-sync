@@ -3,7 +3,7 @@
 ## Release 0.7.0 preparation (2026-12-20)
 
 Local checks on Python 3.14.11 passed against **Home Assistant 2026.12.2**
-and **2026.12.3**. Each environment passed 225 unit, 52 gateway and 230 HA
+and **2026.12.3**. Each environment passed 226 unit, 52 gateway and 231 HA
 tests. The installed-package audits verified both JSON redirects for the
 four known orjson findings in each environment. The 14 frontend, 5 Chromium,
 26 CI helper and 5 workflow-policy tests also passed.
