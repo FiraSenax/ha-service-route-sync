@@ -20,7 +20,11 @@ from custom_components.service_route_sync.routing.coordinator import RouteCoordi
 from custom_components.service_route_sync.routing.core import SyncError, build_plans
 from custom_components.service_route_sync.network.network import parse_gateway
 from custom_components.service_route_sync.network.network_coordinator import NetworkCoordinator
-from custom_components.service_route_sync.sensor import NetworkMetricSensor, NetworkUpdateSensor
+from custom_components.service_route_sync.sensor import (
+    NetworkMetricSensor,
+    NetworkUpdateSensor,
+    RouteSensor,
+)
 from custom_components.service_route_sync.binary_sensor import NetworkLinkSensor
 from custom_components.service_route_sync.diagnostics import async_get_config_entry_diagnostics
 from custom_components.service_route_sync.overview import overview
@@ -124,6 +128,15 @@ class NetworkRuntimeTests(unittest.IsolatedAsyncioTestCase):
             routes = RouteCoordinator(self.hass, self.entry)
         self.addAsyncCleanup(routes.async_shutdown)
         return routes
+
+    async def test_unifi_display_name_preserves_route_device_title_and_identifiers(self):
+        sensor = RouteSensor(self.route_coordinator(), "status", "Status")
+        self.assertEqual(sensor.device_info.manufacturer, "Service Route Sync for UniFi")
+        self.assertEqual(sensor.device_info.name, "Test")
+        self.assertEqual(
+            sensor.device_info.identifiers, {("service_route_sync", self.entry.entry_id)}
+        )
+        self.assertEqual(sensor.unique_id, f"{self.entry.entry_id}_status")
 
     async def test_failing_cloud_feature_recovers_soon_without_logging_private_body(self):
         routes = self.route_coordinator()

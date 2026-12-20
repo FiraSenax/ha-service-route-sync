@@ -1,1 +1,7 @@
-{"name":"Service Route Sync","homeassistant":"2026.12.2","render_readme":true}
+{
+  "name": "Service Route Sync for UniFi",
+  "homeassistant": "2026.12.2",
+  "render_readme": true,
+  "zip_release": true,
+  "filename": "service_route_sync.zip"
+}

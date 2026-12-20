@@ -1,9 +1,10 @@
 /* Read-only overview. Only the authenticated HA websocket supplies private data. */
 const TYPE = "service-route-sync-network-overview";
+const DISPLAY_NAME = "Service Route Sync for UniFi";
 const SOURCES = {primary: "WAN 1", secondary: "WAN 2", wan_cf: "Cloudflare", wan_google: "Google"};
 const COPY = {
   en: {
-    title: "Network overview", description: "WAN, clients, Wi-Fi and routes from Service Route Sync",
+    title: "Network overview", description: `WAN, clients, Wi-Fi and routes from ${DISPLAY_NAME}`,
     admin: "Only administrators can view network details.", source: "Configuration entry",
     choose: "Select a network", empty: "No entries available.", refresh: "Refresh overview",
     loading: "Loading…", failed: "Unable to load the overview. Try refreshing.",
@@ -31,7 +32,7 @@ const COPY = {
     },
   },
   de: {
-    title: "Netzwerkübersicht", description: "WAN, Clients, WLAN und Routing von Service Route Sync",
+    title: "Netzwerkübersicht", description: `WAN, Clients, WLAN und Routing von ${DISPLAY_NAME}`,
     admin: "Nur Administratoren können Netzwerkdetails sehen.", source: "Konfigurationseintrag",
     choose: "Netzwerk auswählen", empty: "Keine Einträge verfügbar.", refresh: "Übersicht aktualisieren",
     loading: "Wird geladen …", failed: "Übersicht konnte nicht geladen werden. Bitte erneut versuchen.",
@@ -444,7 +445,7 @@ export class NetworkOverviewCard extends HTMLElement {
         (typeof config.entry_id !== "string" || !config.entry_id.trim() || config.entry_id.length > 128)) {
       this.config = null;
       this.clear();
-      throw new Error("Service Route Sync: invalid entry_id");
+      throw new Error(`${DISPLAY_NAME} requires a valid entry_id when provided`);
     }
     this.config = {entry_id: config.entry_id?.trim()};
     this.reset();

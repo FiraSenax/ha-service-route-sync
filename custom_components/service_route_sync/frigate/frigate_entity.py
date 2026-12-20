@@ -9,7 +9,7 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN
+from ..const import DISPLAY_NAME, DOMAIN
 
 
 class FrigateEntity(CoordinatorEntity):
@@ -25,7 +25,7 @@ class FrigateEntity(CoordinatorEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{identity}_frigate_control")},
             name="Frigate control",
-            manufacturer="Service Route Sync",
+            manufacturer=DISPLAY_NAME,
         )
 
     @property

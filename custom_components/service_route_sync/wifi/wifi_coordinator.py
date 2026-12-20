@@ -10,6 +10,7 @@ from pathlib import Path
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from ..const import DISPLAY_NAME
 from ..backends.unifi import UniFiBackend
 from ..routing.core import SyncError
 from .wifi_observation import WirelessObservation, WifiDataError, observe_wireless
@@ -42,7 +43,7 @@ class WifiCoordinator(DataUpdateCoordinator[WirelessSnapshot]):
         super().__init__(
             hass,
             _LOGGER,
-            name="Service Route Sync wireless clients",
+            name=f"{DISPLAY_NAME} wireless clients",
             config_entry=entry,
             update_interval=timedelta(seconds=30),
         )

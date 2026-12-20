@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from ..const import DISPLAY_NAME
 from ..backends.unifi import UniFiBackend
 from ..backends.unifi_reads import UniFiReads
 from ..routing.core import SyncError
@@ -32,7 +33,7 @@ class NetworkCoordinator(DataUpdateCoordinator[NetworkObservation]):
         super().__init__(
             hass,
             _LOGGER,
-            name="Service Route Sync WAN",
+            name=f"{DISPLAY_NAME} WAN",
             config_entry=entry,
             update_interval=timedelta(seconds=self.settings.get("network_interval_seconds", 10)),
         )

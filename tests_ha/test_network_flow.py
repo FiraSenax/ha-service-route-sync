@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tests_ha import CONNECTION
-from custom_components.service_route_sync.config_flow import OptionsFlow, Steps
+from custom_components.service_route_sync.config_flow import ConfigFlow, OptionsFlow, Steps
 from custom_components.service_route_sync.const import DEFAULTS
 
 
@@ -41,6 +41,14 @@ class FlowHarness(Steps):
 
 
 class NetworkFlowTests(unittest.IsolatedAsyncioTestCase):
+    async def test_new_entry_uses_unifi_display_name_with_existing_schema(self):
+        flow = ConfigFlow()
+        flow.settings = {**CONNECTION, "services": [], "wifi_history_enabled": True}
+        result = flow.finish()
+        self.assertEqual(result["title"], "Service Route Sync for UniFi")
+        self.assertEqual((result["version"], result["minor_version"]), (2, 1))
+        self.assertEqual(result["data"], flow.settings)
+
     async def test_wifi_only_is_valid_without_routes_or_wan(self):
         result = await self.flow.async_step_user(
             {**CONNECTION, "services": [], "wifi_history_enabled": True}

@@ -165,7 +165,7 @@
     "abort": {
       "router_unavailable": "Die gewählte UniFi-Anbindung ist nicht verfügbar.",
       "no_routes": "Lege zuerst passende IP-Routen im UniFi-Gateway an.",
-      "already_configured": "Für diese UniFi-Anbindung ist Service Route Sync bereits eingerichtet.",
+      "already_configured": "Service Route Sync for UniFi ist für diesen Controller bereits eingerichtet.",
       "no_gateways": "Die UniFi-Anbindung liefert kein unterstütztes Gateway mit WAN-Messwerten.",
       "observer_address_unavailable": "Das ausgewählte Gateway hat keine gültige lokale IP-Adresse.",
       "observer_key_unavailable": "Der eigene Beobachtungsschlüssel konnte nicht sicher angelegt werden.",
@@ -423,7 +423,7 @@
     "abort": {
       "router_unavailable": "Die gewählte UniFi-Anbindung ist nicht verfügbar.",
       "no_routes": "Lege zuerst passende IP-Routen im UniFi-Gateway an.",
-      "already_configured": "Für diese UniFi-Anbindung ist Service Route Sync bereits eingerichtet.",
+      "already_configured": "Service Route Sync for UniFi ist für diesen Controller bereits eingerichtet.",
       "no_gateways": "Die UniFi-Anbindung liefert kein unterstütztes Gateway mit WAN-Messwerten.",
       "observer_address_unavailable": "Das ausgewählte Gateway hat keine gültige lokale IP-Adresse.",
       "observer_key_unavailable": "Der eigene Beobachtungsschlüssel konnte nicht sicher angelegt werden.",

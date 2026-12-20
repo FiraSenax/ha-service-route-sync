@@ -8,7 +8,7 @@ from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN
+from ..const import DISPLAY_NAME, DOMAIN
 from .ipv6_coordinator import IPv6Coordinator
 
 
@@ -23,7 +23,7 @@ class IPv6Entity(CoordinatorEntity[IPv6Coordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{coordinator.entry.entry_id}_network")},
             name="Internet connections",
-            manufacturer="Service Route Sync",
+            manufacturer=DISPLAY_NAME,
             model="UniFi WAN monitoring",
         )
 

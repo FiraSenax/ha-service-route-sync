@@ -1,6 +1,6 @@
 # Permissions and least privilege
 
-Service Route Sync authenticates only with explicitly configured **local UniFi
+Service Route Sync for UniFi authenticates only with explicitly configured **local UniFi
 Network API keys**. It never requests a UniFi username, password or TOTP secret,
 and never uses another Home Assistant integration's credentials or client.
 Create a dedicated key for this integration in your controller's Integrations

@@ -6,7 +6,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN
+from ..const import DISPLAY_NAME, DOMAIN
 
 
 class ClientEntity(CoordinatorEntity):
@@ -20,7 +20,7 @@ class ClientEntity(CoordinatorEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{coordinator.entry.entry_id}_client_{profile_id}")},
             name=coordinator.profile_names[profile_id],
-            manufacturer="Service Route Sync",
+            manufacturer=DISPLAY_NAME,
             model="UniFi client monitoring",
         )
 

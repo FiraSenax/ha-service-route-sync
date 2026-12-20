@@ -1,4 +1,6 @@
-# Service Route Sync
+# Service Route Sync for UniFi
+
+Halte die Zielnetze von Spielen und Cloud-Diensten in bestehenden UniFi-Routen aktuell. Behalte die Qualität deiner Internetverbindung, WLAN und verbundene Geräte im [Home-Assistant-Dashboard](docs/NETWORK_OVERVIEW.md) im Blick.
 
 [Architektur und Sicherheitsgrenzen](docs/ARCHITECTURE.md) · [Validierung und Kompatibilität](docs/VALIDATION.md) · [Sicherheitsrichtlinie](SECURITY.md)
 
@@ -6,11 +8,11 @@ Deutsch · [English](README.md)
 
 [![Tests](https://github.com/FiraSenax/ha-service-route-sync/actions/workflows/tests.yml/badge.svg)](https://github.com/FiraSenax/ha-service-route-sync/actions/workflows/tests.yml)
 
-Eine Home-Assistant-Integration, die Zielnetze ausgewählter Spiele und Dienste in bestehenden UniFi-Routen aktuell hält. Läuft direkt in HA, nutzt einen eigenen, ausdrücklich konfigurierten lokalen UniFi-API-Schlüssel und braucht keinen externen Timer.
+Die Integration läuft direkt in Home Assistant und nutzt einen eigenen lokalen UniFi-Network-API-Schlüssel. Du wählst aus, welche Dienste du synchronisieren und welche Geräte du überwachen möchtest. Die Überwachung funktioniert auch ohne Routenverwaltung.
 
 **Vorschau ist standardmäßig aktiv.** Controller-Zugriff, Router-Schreibvorgänge und Wiederherstellung sind automatisiert mit simuliertem Backend getestet. Diese Version muss vor automatischen Schreibzugriffen noch am eigenen Controller geprüft werden.
 
-**Version 0.7.0 benötigt Home Assistant ab 2026.12.2.** Installiere zuerst das [Sicherheitsupdate für Home Assistant](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/). Bestehende Einträge mit Konfigurationsschema 2.1 behalten ihre Einstellungen und ihren Verlauf. Um alle Funktionen zu pausieren, deaktiviere den Eintrag in Home Assistant. Details stehen unter [Konfiguration und Updates](docs/CONFIGURATION.md).
+**Du nutzt bereits Service Route Sync?** Installiere 0.7.1 unter **Einstellungen → Updates** und starte Home Assistant neu. Der Marketplace lädt die ZIP-Datei automatisch. Bei Einträgen mit Konfigurationsschema 2.1 bleiben Name, Einstellungen, Entitäts-IDs und Verlauf erhalten. Details stehen unter [Konfiguration und Updates](docs/CONFIGURATION.md).
 
 Das Projekt befindet sich in einer frühen Community-Phase. Automatisierte Prüfungen und eine reale Installation belegen das dokumentierte Verhalten; eine breitere Kompatibilitätsmatrix für HA-, Controller- und Firmware-Versionen steht noch aus. Der [Validierungsbericht](docs/VALIDATION.md) nennt die genauen Testumgebungen und offenen Punkte.
 
@@ -55,9 +57,9 @@ keinen zuletzt gültigen Client-Snapshot.
 
 Der Marketplace verwendet die in [`hacs.json`](hacs.json) festgelegte Mindestversion von Home Assistant, aktuell **2026.12.2**. CI testet bei jedem Lauf die angegebene Mindestversion und das neueste stabile Home-Assistant-Release; die Live-Prüfung erfolgte mit **2026.10.3**. Routen und Controller-Beobachtungen benötigen einen erreichbaren UniFi-OS-Controller mit den [dokumentierten Kompatibilitäts-Endpunkten](docs/CONFIGURATION.md#unifi-connection). Die Einrichtung erfolgt ausschließlich mit einem eigenen lokalen Network-API-Schlüssel. Benötigte Zugriffe und Grenzen der Rechtevergabe stehen unter [Berechtigungen](docs/PERMISSIONS.md). Für Beobachtung werden nur Lesezugriffe benötigt; Routenänderungen brauchen zusätzlich Updates vorhandener Routen. Ein separater Schlüssel ist nicht automatisch auf diese Rechte beschränkt: Entscheidend ist, welche Beschränkungen die eingesetzte UniFi-Version tatsächlich durchsetzt.
 
-1. In Home Assistant **Einstellungen → Marketplace** öffnen und nach **Service Route Sync** suchen.
-2. **Service Route Sync** auswählen und installieren. Nach einem Update Home Assistant neu starten, wenn du dazu aufgefordert wirst.
-3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Service Route Sync**.
+1. In Home Assistant **Einstellungen → Marketplace** öffnen und nach **Service Route Sync for UniFi** suchen.
+2. Die Integration auswählen und installieren.
+3. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** die Integration **Service Route Sync for UniFi** auswählen.
 4. Controller-Host, Port, Site und eigenen lokalen Network-API-Schlüssel eingeben; Spiele/Dienste und Cloud-Filter auswählen. Eine Anmeldung mit Benutzername/Passwort wird nicht verwendet.
 5. Jedem Dienst eine eigene vorhandene IP-Route zuordnen. Diese Routen zuvor im UniFi-Gateway mit gewünschtem WAN und Geräte-/Netzbereich anlegen.
 
@@ -75,7 +77,7 @@ Nach der Einrichtung erscheinen:
 - **Automatic route updates**: Standardmäßig **aus**. Einschalten erlaubt Änderungen und startet eine frische Prüfung.
 - **Restore last route update**: Letzte einzelne Routensicherung zurückspielen, wenn die Automatik aus ist und niemand die Route inzwischen verändert hat.
 
-Routen-Bedienelemente einschließlich Aktualisierung und Wiederherstellung benötigen Administratorrechte oder einen vertrauenswürdigen HA-Automationskontext. Vor dem Einschalten externe Skripte oder weitere Integrationen deaktivieren, die dieselben Routen ändern. Pro Controller-Endpunkt und Site wird eine Service-Route-Sync-Instanz eingerichtet.
+Routen-Bedienelemente einschließlich Aktualisierung und Wiederherstellung benötigen Administratorrechte oder einen vertrauenswürdigen HA-Automationskontext. Vor dem Einschalten externe Skripte oder weitere Integrationen deaktivieren, die dieselben Routen ändern. Pro Controller-Endpunkt und Site wird ein Eintrag eingerichtet.
 
 Das Prüfintervall beträgt standardmäßig 24 Stunden, einstellbar zwischen einer Stunde und einer Woche. Erfolgreich geladene Quellen werden eine Stunde zwischengespeichert; erneutes Drücken lädt in dieser Zeit dieselben Quelldaten, liest den Router aber erneut. Änderungen an der Controller-Verbindung oder Routenrichtlinie schalten die Routenautomatik aus. Änderungen unabhängiger Monitoring-, WLAN- oder IPv6-Einstellungen erhalten den bisherigen Zustand der Routenautomatik.
 

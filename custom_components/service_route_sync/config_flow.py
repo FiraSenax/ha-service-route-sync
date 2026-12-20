@@ -1,7 +1,7 @@
 """Home Assistant entry point composing independent feature setup flows."""
 
 from homeassistant import config_entries
-from .const import DEFAULTS, DOMAIN
+from .const import DEFAULTS, DISPLAY_NAME, DOMAIN
 from .monitoring.monitoring_flow import MonitoringFlowSteps
 from .frigate.frigate_flow import FrigateFlowSteps
 from .flows.routes import RoutesSteps
@@ -34,7 +34,7 @@ class ConfigFlow(Steps, config_entries.ConfigFlow, domain=DOMAIN):
         self.defaults = dict(DEFAULTS)
 
     def finish(self):
-        return self.async_create_entry(title="Service Route Sync", data=self.settings)
+        return self.async_create_entry(title=DISPLAY_NAME, data=self.settings)
 
     @staticmethod
     def async_get_options_flow(config_entry):

@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from ..const import DISPLAY_NAME
 from ..backends.gateway_ssh import GatewaySSHConfig, GatewayTransportError, read_gateway
 from ..gateway_credentials import credential_directory
 from .gateway_observation import GatewayObservation, parse_gateway_observation
@@ -32,7 +33,7 @@ class GatewayCoordinator(DataUpdateCoordinator[GatewayObservation]):
         super().__init__(
             hass,
             _LOGGER,
-            name="Service Route Sync protocol observations",
+            name=f"{DISPLAY_NAME} protocol observations",
             config_entry=entry,
             update_interval=timedelta(seconds=10),
         )

@@ -9,7 +9,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN
+from ..const import DISPLAY_NAME, DOMAIN
 from .network import WanObservation
 from .network_coordinator import NetworkCoordinator
 
@@ -26,7 +26,7 @@ class NetworkDeviceEntity(CoordinatorEntity[NetworkCoordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{coordinator.entry.entry_id}_network")},
             name="Internet connections",
-            manufacturer="Service Route Sync",
+            manufacturer=DISPLAY_NAME,
             model="UniFi WAN monitoring",
         )
 

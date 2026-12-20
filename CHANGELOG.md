@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.7.1 — Service Route Sync for UniFi in the Marketplace
+
+- **Service Route Sync** is now **Service Route Sync for UniFi**. Update the existing integration and restart Home Assistant. Existing entry names, settings, entity IDs, dashboards and history stay in place. Home Assistant 2026.12.2 remains the minimum.
+- The Marketplace now installs `service_route_sync.zip` from the GitHub release. The package includes both dashboard cards and the German and English translations. GitHub counts downloads of this file per release, including updates and repeat downloads. The integration sends no usage reports.
+- The release workflow checks the uploaded package against the tested files before publishing. Route behavior, controller permissions and gateway setup are unchanged.
+
 ## 0.7.0 — Network overview and shared UniFi observations
 
 - Add an optional [network overview card](https://github.com/FiraSenax/ha-service-route-sync/blob/v0.7.0/docs/NETWORK_OVERVIEW.md) for administrators in English and German. See WAN speeds, monitored clients, Wi-Fi, destination changes and the last successful UniFi reads in one place. Existing dashboards stay unchanged.

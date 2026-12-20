@@ -58,12 +58,26 @@ empty notes or duplicate versions on every PR. Run `python scripts/release.py`
 locally for the same read-only metadata check; `--version` can require an explicit
 version. Higher HA minimums belong prominently in the upgrade notes and READMEs.
 
-The [Home Assistant Marketplace](https://contributors.home-assistant.io/marketplace/)
-uses the HACS catalog and installs files under
-`custom_components/service_route_sync` from the published GitHub release tag.
-The existing JavaScript and translations are already included there. Gateway
-helpers remain separately provisioned; publishing a release grants no new HA
-or gateway privileges. Do not add `zip_release` unless packaging changes.
+### Marketplace package
+
+Starting with 0.7.1 the [Marketplace installs a release ZIP](https://contributors.home-assistant.io/marketplace/guides/releases/#ship-a-zip-file).
+Keep `zip_release` enabled, `filename` set to `service_route_sync.zip` and
+the display name in `hacs.json` aligned with `manifest.json`. The repository,
+domain and installation directory are unchanged. Older tags retain their original
+installation method.
+
+Run `python scripts/release.py --zip /tmp/service_route_sync.zip` from a Git
+checkout to inspect the package locally. It includes the tracked files inside
+`custom_components/service_route_sync/`, with `manifest.json` directly at the
+archive root. Add new integration files to Git before testing the package.
+The two dashboard modules, translations and brand icon ship with the integration.
+Gateway helpers still require separate provisioning.
+
+GitHub counts downloads of this asset per release. Updates, retries and manual
+downloads can all contribute. The count cannot measure active installations or
+recover downloads of earlier source archives. Verify the digest through the
+[asset metadata](https://docs.github.com/en/rest/releases/assets) to avoid adding
+downloads for routine checks.
 
 ## Validating and publishing on GitHub
 
@@ -84,10 +98,12 @@ contents write permission. It checks all of the following before creating a tag:
 - `main` still points at the tested commit and is the default branch.
 - The tag does not already exist and the version is newer than the latest release.
 
-It creates a new `v<version>` tag at the exact tested SHA, then publishes a stable
-GitHub release using that changelog section. Existing versions are never moved
-or overwritten. The publisher reads back the remote tag commit, stable published
-state, release notes and latest-release status before reporting success. Its
+It creates a new `v<version>` tag at the exact tested SHA and prepares a draft
+GitHub release with that changelog section. The publisher uploads the ZIP and
+checks the draft, asset name, upload state, size and SHA-256 digest. It rechecks
+the tag and main branch before making the release public. The publisher then
+reads back the asset metadata, tag commit, stable published state, release notes
+and latest-release status before reporting success. Its
 workflow summary links to the release and exact commit and records the HA minimum.
 Workflow policy regression tests reject bypass conditions such as `always()` on
 publication, missing explicit opt-in/main checks or substitute test/security jobs.
@@ -95,8 +111,10 @@ publication, missing explicit opt-in/main checks or substitute test/security job
 If main moved, rerun validation on the new main commit. If a network/API failure
 occurs during publication, the remote outcome can be uncertain even when the
 local request failed. The script stops without retrying writes or repairing tags.
-Inspect the tag and release on GitHub before recovery; do not move/delete an
-existing tag or blindly retry publication. From a checkout of the exact tested
+Inspect the tag, draft, attached ZIP and published state on GitHub before recovery.
+Never move or delete an existing tag or blindly retry publication. Keep any
+incomplete draft unpublished until its asset matches the tested package.
+From a clean checkout of the exact tested
 commit, `python scripts/release.py --version <version> --verify` reads back the
 release without modifying it. It needs `GITHUB_REPOSITORY`, `GITHUB_SHA` and a
 read-capable `GH_TOKEN`. Verification checks publication metadata, not a fresh CI
