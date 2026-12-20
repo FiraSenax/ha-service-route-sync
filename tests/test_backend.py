@@ -80,6 +80,24 @@ class UniFiTests(unittest.IsolatedAsyncioTestCase):
         request = api.request.call_args.args[0]
         self.assertEqual((request.method, request.path), ("get", "/trafficroutes"))
 
+    async def test_route_reads_stay_fresh_and_keep_last_success_on_error(self):
+        backend, api = self.backend([])
+        self.assertIsNone(backend.route_read_ok)
+        self.assertIsNone(backend.last_route_read)
+        await backend.read_routes()
+        success = backend.last_route_read
+        self.assertTrue(backend.route_read_ok)
+        self.assertIsNotNone(success)
+        api.request.return_value = {"meta": {"rc": "error"}, "data": []}
+        with self.assertRaises(SyncError):
+            await backend.read_routes()
+        self.assertFalse(backend.route_read_ok)
+        self.assertEqual(backend.last_route_read, success)
+        api.request.return_value = [{"_id": "second"}]
+        self.assertIn("second", await backend.read_routes())
+        self.assertTrue(backend.route_read_ok)
+        self.assertEqual(api.request.await_count, 3)
+
     async def test_save_preserves_disabled_state_and_scope(self):
         backend, api = self.backend([])
         original = {

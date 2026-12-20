@@ -1,6 +1,7 @@
 """Feature isolation and backward compatibility at HA entry setup."""
 
 from pathlib import Path
+import asyncio
 import sys
 from types import SimpleNamespace
 import unittest
@@ -10,11 +11,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tests_ha import CONNECTION
 from tests_ha.test_wifi_flow import Harness as OptionsHarness
 from homeassistant.exceptions import ConfigEntryNotReady
-from custom_components.service_route_sync import async_setup_entry, async_unload_entry
+from custom_components.service_route_sync import (
+    async_setup_entry,
+    async_unload_entry,
+    async_remove_entry,
+)
 from custom_components.service_route_sync.runtime import RuntimeData
 
 
 class SetupTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.quality = self.enterContext(
+            patch("custom_components.service_route_sync.QualityHistory", autospec=True)
+        ).return_value
+
     async def test_frigate_observation_lifecycle_is_independent(self):
         hass, entry = self.environment({"frigate_actor_enabled": True})
         actor = SimpleNamespace(
@@ -184,6 +194,45 @@ class SetupTests(unittest.IsolatedAsyncioTestCase):
     async def test_empty_configuration_does_not_load(self):
         with self.assertRaises(ConfigEntryNotReady):
             await self.run_setup({"services": []})
+
+    async def test_cancelled_first_poll_cleans_up_sources_and_shared_reads(self):
+        hass, entry = self.environment({"network_enabled": True})
+        network = SimpleNamespace(
+            async_config_entry_first_refresh=AsyncMock(side_effect=asyncio.CancelledError),
+            async_shutdown=AsyncMock(),
+        )
+        with (
+            patch("custom_components.service_route_sync.NetworkCoordinator", return_value=network),
+            patch("custom_components.service_route_sync.UniFiReads", autospec=True) as pool,
+            self.assertRaises(asyncio.CancelledError),
+        ):
+            await async_setup_entry(hass, entry)
+        network.async_shutdown.assert_awaited_once()
+        pool.return_value.async_shutdown.assert_awaited_once()
+        self.quality.async_start.assert_not_awaited()
+
+    async def test_history_unavailable_does_not_stop_wan(self):
+        self.quality.async_start.side_effect = OSError("private")
+        _, hass, entry, _, network = await self.run_setup({"network_enabled": True})
+        self.assertIs(entry.runtime_data.network, network)
+        self.assertIsNone(entry.runtime_data.quality)
+        self.assertEqual(entry.runtime_data.setup_issues, {"quality": "OSError"})
+        self.assertTrue(await async_unload_entry(hass, entry))
+        self.quality.async_shutdown.assert_awaited_once()
+
+    async def test_quality_follows_entry_lifecycle_and_cleanup_survives_errors(self):
+        _, hass, entry, _, network = await self.run_setup({"network_enabled": True})
+        runtime = entry.runtime_data
+        self.quality.async_start.assert_awaited_once_with(runtime)
+        self.quality.async_shutdown.side_effect = OSError("history")
+        runtime.unifi_reads.async_shutdown = AsyncMock()
+        with self.assertRaises(OSError):
+            await async_unload_entry(hass, entry)
+        network.async_shutdown.assert_awaited_once()
+        runtime.unifi_reads.async_shutdown.assert_awaited_once()
+        self.quality.async_remove.assert_not_awaited()
+        await async_remove_entry(hass, entry)
+        self.quality.async_remove.assert_awaited_once()
 
     async def test_options_reload_keeps_wifi_after_removing_routes_and_rejects_last_feature(self):
         hass, entry = self.environment(

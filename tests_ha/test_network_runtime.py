@@ -22,6 +22,9 @@ from custom_components.service_route_sync.network.network import parse_gateway
 from custom_components.service_route_sync.network.network_coordinator import NetworkCoordinator
 from custom_components.service_route_sync.sensor import NetworkMetricSensor, NetworkUpdateSensor
 from custom_components.service_route_sync.binary_sensor import NetworkLinkSensor
+from custom_components.service_route_sync.diagnostics import async_get_config_entry_diagnostics
+from custom_components.service_route_sync.overview import overview
+from custom_components.service_route_sync.runtime import RuntimeData
 
 
 class NetworkRuntimeTests(unittest.IsolatedAsyncioTestCase):
@@ -196,10 +199,93 @@ class NetworkRuntimeTests(unittest.IsolatedAsyncioTestCase):
         routes.backend.write_route.side_effect = write
         result = await routes._async_update_data()
         self.assertEqual(result["status"], "current")
+        self.assertEqual(routes.overview["mode"], "current")
+        self.assertEqual(routes.overview["services"][0]["added"], ["8.8.8.0/25"])
+        self.assertEqual(routes.overview["services"][0]["removed"], ["8.8.8.0/24"])
         routes.backend.write_route.assert_awaited_once()
         self.assertEqual(routes.backend.read_routes.await_count, 3)
         self.assertEqual(saved[-1], (False, 1))
         self.assertFalse(routes.lock.locked())
+
+    async def test_preview_keeps_private_deltas_bounded_and_out_of_diagnostics(self):
+        routes = self.automatic_routes()
+        routes.settings.update(services=["custom"], automatic_apply=False)
+        self.entry.runtime_data = RuntimeData(routes=routes)
+        prefixes = tuple(f"23.{i // 128}.{2 * (i % 128)}.0/24" for i in range(2000))
+        routes.feeds.all_prefixes.return_value = {"custom": prefixes}
+        await routes.async_config_entry_first_refresh()
+        preview = overview(self.entry)["routes"]
+        row = preview["services"][0]
+        self.assertEqual(preview["mode"], "preview")
+        self.assertEqual(row["added_count"], len(prefixes))
+        self.assertEqual(row["added"], sorted(prefixes)[:50])
+        self.assertEqual(row["removed"], ["8.8.8.0/24"])
+        self.assertNotIn("8.8.8.0", str(routes.data))
+        report = await async_get_config_entry_diagnostics(self.hass, self.entry)
+        self.assertNotIn("8.8.8.0", str(report))
+        self.assertNotIn(prefixes[0], str(report))
+        routes.backend.write_route.assert_not_awaited()
+        routes.feeds.all_prefixes.side_effect = SyncError("offline")
+        await routes.async_refresh()
+        failed = overview(self.entry)["routes"]
+        self.assertEqual(failed["state"], "error")
+        self.assertEqual(failed["observed_at"], preview["observed_at"])
+        self.assertNotIn("services", failed)
+
+    async def test_route_api_health_is_independent_of_feed_errors(self):
+        routes = self.route_coordinator()
+        routes.settings.update(bindings={"custom": "r1"})
+        self.entry.runtime_data = RuntimeData(routes=routes)
+        routes.backend._key_request = AsyncMock(
+            return_value=[
+                {
+                    "_id": "r1",
+                    "matching_target": "IP",
+                    "ip_addresses": [{"ip_or_subnet": "8.8.8.0/24"}],
+                }
+            ]
+        )
+        routes.feeds.all_prefixes = AsyncMock(return_value={"custom": ("8.8.8.0/24",)})
+        await routes.async_config_entry_first_refresh()
+        health = overview(self.entry)["api"]["routes"]
+        self.assertEqual(health["state"], "ok")
+        self.assertIsNotNone(health["last_success"])
+        routes.feeds.all_prefixes.side_effect = SyncError("feed")
+        await routes.async_refresh()
+        result = overview(self.entry)
+        self.assertEqual(result["routes"]["state"], "error")
+        self.assertEqual(result["api"]["routes"], health)
+        routes.feeds.all_prefixes.side_effect = None
+        routes.backend._key_request.side_effect = SyncError("controller")
+        await routes.async_refresh()
+        failed = overview(self.entry)["api"]["routes"]
+        self.assertEqual(failed, {**health, "state": "error"})
+
+    async def test_equivalent_destinations_produce_no_overview_changes(self):
+        routes = self.automatic_routes()
+        routes.feeds.all_prefixes.return_value = {"custom": ("8.8.8.128/25", "8.8.8.0/25")}
+        await routes.async_config_entry_first_refresh()
+        service = routes.overview["services"][0]
+        for key in ("added", "removed"):
+            self.assertEqual(service[key], [])
+            self.assertEqual(service[key + "_count"], 0)
+        routes.backend.write_route.assert_not_awaited()
+
+    async def test_uncertain_write_never_shows_a_successful_change(self):
+        routes = self.automatic_routes()
+        self.entry.runtime_data = RuntimeData(routes=routes)
+        # A simulated write that did not change readback must stay latched.
+        await routes.async_refresh()
+        rejected = overview(self.entry)["routes"]
+        self.assertEqual(rejected["state"], "error")
+        self.assertEqual(rejected["mode"], "review_required")
+        self.assertNotIn("services", rejected)
+        await routes.async_refresh()
+        review = overview(self.entry)["routes"]
+        self.assertEqual(review["state"], "ok")
+        self.assertEqual(review["mode"], "review_required")
+        self.assertEqual(review["services"][0]["added_count"], 1)
+        routes.backend.write_route.assert_awaited_once()
 
     async def test_unload_during_route_preflight_prevents_write(self):
         routes = self.automatic_routes()

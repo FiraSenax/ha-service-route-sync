@@ -10,6 +10,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 from custom_components.service_route_sync.monitoring.monitoring_coordinator import (
     MonitoringCoordinator,
+    ProbeObservation,
     TimedObservation,
 )
 from custom_components.service_route_sync.monitoring.monitoring_store import (
@@ -74,6 +75,19 @@ class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result["sources"]["windows"])
         self.assertTrue(result["sources"]["api"])
         self.assertEqual(self.store.state["cursor"]["offset"], 10)
+
+    async def test_expired_combined_snapshot_retains_only_fresh_wan_probes_for_quality(self):
+        self.coordinator.history_snapshot = {}
+        self.readers["probe"].return_value = ProbeObservation(
+            {"lan": {"loss": 80}, "wan_cf": {"loss": 0}}, self.now - 46, self.now
+        )
+        result = await self.coordinator._async_update_data()
+        self.assertFalse(result["sources"]["probe"])
+        self.assertEqual(
+            self.coordinator.metrics_snapshot["wan"],
+            {"observed_at": self.now, "probes": {"wan_cf": {"loss": 0}}},
+        )
+        self.assertNotIn("probes", self.coordinator.metrics_snapshot["row"])
 
     async def test_notification_failure_does_not_discard_committed_observation(self):
         self.notifier.async_drain.side_effect = HomeAssistantError("synthetic")

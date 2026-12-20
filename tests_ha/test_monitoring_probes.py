@@ -30,6 +30,15 @@ class ProbeCompositionTests(unittest.IsolatedAsyncioTestCase):
         pc = AsyncMock(return_value=TimedObservation({"lan": {"loss": 100}}, stamp))
         value = await MonitoringProbeReader(dsl, pc)()
         self.assertEqual(set(value.value), {"lan"})
+        self.assertIsNone(value.wan_observed_at)
+
+    async def test_wan_timestamp_is_independent_of_an_older_lan_probe(self):
+        stamp = dt_util.utcnow().timestamp()
+        dsl = AsyncMock(return_value=TimedObservation({"wan_cf": {"loss": 0}}, stamp))
+        pc = AsyncMock(return_value=TimedObservation({"lan": {"loss": 100}}, stamp - 40))
+        value = await MonitoringProbeReader(dsl, pc)()
+        self.assertEqual(value.observed_at, stamp - 40)
+        self.assertEqual(value.wan_observed_at, stamp)
 
     async def test_total_failure_remains_unknown_and_scopes_cannot_mix(self):
         with self.assertRaises(HomeAssistantError):

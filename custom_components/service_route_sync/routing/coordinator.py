@@ -13,10 +13,37 @@ from homeassistant.util import dt as dt_util
 
 from ..backends.unifi import UniFiBackend
 from ..const import DOMAIN
-from .core import SyncError, apply_plan, build_plans, restore_backup
+from .catalog import CATALOG
+from .core import SyncError, apply_plan, build_plans, restore_backup, route_prefixes
 from .providers import FeedClient
 
 _LOGGER = logging.getLogger(__name__)
+DISPLAY_LIMIT = 50
+
+
+def _plan_with_overview(routes, prefixes, bindings):
+    """Prepare a bounded, private view of the same plans that drive the writer."""
+    plans = build_plans(routes, prefixes, bindings)
+    services = []
+    for plan in plans:
+        # Equivalent coverage does not cause a write, even if a feed combines
+        # adjacent networks. Also skip reparsing large unchanged lists.
+        added, removed = [], []
+        if plan.changed:
+            previous = route_prefixes(plan.before)
+            desired = set(prefixes[plan.service])
+            added = sorted(desired - previous)[:DISPLAY_LIMIT]
+            removed = sorted(previous - desired)[:DISPLAY_LIMIT]
+        services.append(
+            {
+                "service": CATALOG[plan.service].name,
+                "added_count": plan.added if plan.changed else 0,
+                "removed_count": plan.removed if plan.changed else 0,
+                "added": added,
+                "removed": removed,
+            }
+        )
+    return plans, services
 
 
 class RouteCoordinator(DataUpdateCoordinator):
@@ -32,6 +59,7 @@ class RouteCoordinator(DataUpdateCoordinator):
         self.backups = []
         self.write_blocked = False
         self.last_success = None
+        self.overview = None
         self.lock = asyncio.Lock()
         self.normal_interval = timedelta(hours=self.settings.get("interval_hours", 24))
         super().__init__(
@@ -72,8 +100,8 @@ class RouteCoordinator(DataUpdateCoordinator):
                 # Routes and prefixes belong to this cycle. Snapshot the bindings
                 # so both executor jobs work only with local planning inputs.
                 bindings = dict(self.settings["bindings"])
-                plans = await self.hass.async_add_executor_job(
-                    build_plans, routes, prefixes, bindings
+                plans, services = await self.hass.async_add_executor_job(
+                    _plan_with_overview, routes, prefixes, bindings
                 )
                 changed = [plan for plan in plans if plan.changed]
                 active = self.settings.get("automatic_apply", False)
@@ -114,12 +142,18 @@ class RouteCoordinator(DataUpdateCoordinator):
                     await self.persist()
                     changed = []
                 self.update_interval = self.normal_interval
+                status = (
+                    "review_required" if self.write_blocked else "current" if active else "preview"
+                )
+                # Never put destination lists into entity attributes or diagnostics.
+                # Applied changes are visible only after every readback succeeded.
+                self.overview = {
+                    "observed_at": dt_util.utcnow().timestamp(),
+                    "mode": status,
+                    "services": services,
+                }
                 return {
-                    "status": "review_required"
-                    if self.write_blocked
-                    else "current"
-                    if active
-                    else "preview",
+                    "status": status,
                     "prefix_count": sum(len(values) for values in prefixes.values()),
                     "pending_routes": len(changed),
                     "last_success": self.last_success,
@@ -175,6 +209,7 @@ class RouteCoordinator(DataUpdateCoordinator):
             if not self.backups:
                 raise SyncError("No local backup is available")
             backup = self.backups[-1]
+            self.overview = None
             await restore_backup(self.backend, backup)
             self.backups.pop()
             self.write_blocked = False

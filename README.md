@@ -10,7 +10,7 @@ Service Route Sync keeps the destination IP prefixes of selected games and cloud
 
 **Route changes start in preview mode.** Controller access and route write/restore paths have automated tests with simulated backends. This release still requires live validation in your setup before automatic writes.
 
-**Release 0.6.1 requires Home Assistant 2026.12.2 or newer.** Install the [Home Assistant security update](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/) first. Existing entries on configuration schema 2.1 keep their settings and history. To pause all features, disable the entry in Home Assistant. See [configuration and updates](docs/CONFIGURATION.md) for supported upgrades.
+**Release 0.7.0 requires Home Assistant 2026.12.2 or newer.** Install the [Home Assistant security update](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/) first. Existing entries on configuration schema 2.1 keep their settings and history. To pause all features, disable the entry in Home Assistant. See [configuration and updates](docs/CONFIGURATION.md) for supported upgrades.
 
 The project is at an early community-release stage. Automated checks and one live installation provide evidence for the documented behavior; a broader HA/controller/firmware compatibility matrix is still needed. The [validation record](docs/VALIDATION.md) lists exact test environments and remaining work.
 
@@ -37,11 +37,7 @@ Microsoft 365 defaults to the **Optimize** category; **Allow** and **Default** c
 
 ## Router support
 
-| Backend | Status |
-| --- | --- |
-| UniFi OS compatibility API | Implemented; independent local Network API key and the documented endpoint layout |
-| FRITZ!Box | Not implemented; equivalent traffic-route control has not been established |
-| Other routers | No concrete backend is implemented |
+Route management supports **UniFi** only. It uses the UniFi OS compatibility API with a dedicated local Network API key. Public HTTPS probes can run without a controller.
 
 The integration only updates `ip_addresses` on explicitly bound IP routes. It neither creates nor deletes routes. WAN selection, source devices or VLANs, enabled state, kill switch, and existing IP-range anchors are preserved. A disabled route stays disabled.
 
@@ -79,13 +75,23 @@ The default refresh interval is 24 hours and can be set from one hour to one wee
 
 All selected feeds and routes are checked before the first write. Empty or malformed feeds, mismatched ASN owners, private or default-route destinations, port filters, and exceeded prefix limits stop the cycle. Prefix lists are never silently truncated.
 
-The preview includes large changes. Automatic application is blocked by default when more than 50% of existing prefix entries would be removed. This threshold is configurable and can be conservative when equivalent networks are reorganized into different CIDRs.
+The preview includes large changes. By default, automatic application stops when a route would lose more than 50% of its existing address coverage in either IP family. This threshold is configurable. Combining adjacent prefixes with identical coverage alone causes no write.
 
 Immediately before each update, the route is read again and a local Home Assistant Store backup is saved. The result is then read back, including policy fields that should not have changed. An ambiguous response, failed verification, or interrupted write leaves a persistent write lock. After review, automation can be turned off and on again.
 
 Changes to multiple routes are **not atomic**. If a later route fails, earlier ones may already have changed and further automatic writes remain blocked. The last 20 individual route backups are kept locally. Restore works one route at a time in reverse order and refuses to overwrite later changes. Removing the integration does not remove router routes.
 
 Diagnostics include service names and counters, not credentials, WAN IDs, source devices, or destination IP lists. Local backups contain router configuration and should be protected like other Home Assistant configuration data.
+
+## Network overview card
+
+Administrators can add `/service_route_sync/frontend/network-overview-card.js` as a JavaScript module in dashboard resources. Add a manual card with this configuration.
+
+```yaml
+type: custom:service-route-sync-network-overview
+```
+
+Select an entry if more than one is loaded. See WAN speeds, monitored clients, Wi-Fi, API freshness and recent route changes. Choose a measurement source to inspect up to 24 hours of latency and link history. The optional Monitoring probes supply packet loss. [Setup, privacy and interpretation](docs/NETWORK_OVERVIEW.md) explains the readings and their limits.
 
 ## Optional network diagnostics
 
@@ -97,7 +103,7 @@ Active IPv6 policy control and additional host observers are separate opt-in fea
 
 ## Languages
 
-The Home Assistant setup and entities include complete English (`en`) and German (`de`) translation files. The bundled Wi-Fi history card also follows the user's HA language for English and German. Other locales use English until a translation is added. Additional translations can be contributed as BCP 47-named files in [`translations/`](custom_components/service_route_sync/translations/); keep every key and placeholder from `en.json`, and add the card's text and column labels in `frontend/wifi-history-card.js`. The Marketplace lists the repository once, independently of interface language.
+The Home Assistant setup, entities and both dashboard cards support English (`en`) and German (`de`). Other locales use English. To contribute a language, use a BCP 47 file name in [`translations/`](custom_components/service_route_sync/translations/), preserve every key and placeholder from `en.json` and add the corresponding text in both [frontend modules](custom_components/service_route_sync/frontend/).
 
 ## Development
 

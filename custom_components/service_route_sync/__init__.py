@@ -1,12 +1,15 @@
 """Maintain explicitly selected service destinations in existing router policies."""
 
-from homeassistant.exceptions import ConfigEntryNotReady, ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryNotReady, ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
 from .const import DOMAIN, PLATFORMS
+from .backends.unifi_reads import UniFiReads
 from .connection import requires_controller
 from .routing.coordinator import RouteCoordinator
 from .network.network_coordinator import NetworkCoordinator
+from .network.quality import QualityHistory
+from .overview import register_overview_api
 from .network.gateway_coordinator import GatewayCoordinator
 from .clients.client_coordinator import ClientCoordinator
 from .clients.client_probe_coordinator import ClientProbeCoordinator
@@ -32,6 +35,7 @@ async def async_setup(hass, config):
     await register_frontend(hass)
     register_monitoring_services(hass)
     register_wifi_api(hass)
+    register_overview_api(hass)
     register_wifi_services(hass)
     register_frigate_services(hass)
     register_ipv6_services(hass)
@@ -44,7 +48,18 @@ async def async_setup_entry(hass, entry):
         settings.get(key) for key in ("unifi_host", "unifi_api_key")
     ):
         raise ConfigEntryAuthFailed("Configure this integration's own UniFi connection")
-    runtime = RuntimeData()
+    runtime = RuntimeData(unifi_reads=UniFiReads(hass, settings))
+    try:
+        await _start_features(hass, entry, settings, runtime)
+    except BaseException:
+        await runtime.shutdown()
+        raise
+    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
+    return True
+
+
+async def _start_features(hass, entry, settings, runtime):
+    reads = runtime.unifi_reads
     failures = await prepare_features(
         runtime,
         (
@@ -57,7 +72,7 @@ async def async_setup_entry(hass, entry):
             Feature(
                 "network",
                 bool(settings.get("network_enabled")),
-                lambda: NetworkCoordinator(hass, entry),
+                lambda: NetworkCoordinator(hass, entry, reads=reads),
             ),
             Feature(
                 "gateway",
@@ -74,7 +89,7 @@ async def async_setup_entry(hass, entry):
             Feature(
                 "clients",
                 bool(settings.get("client_profiles")),
-                lambda: ClientCoordinator(hass, entry, settings["client_profiles"]),
+                lambda: ClientCoordinator(hass, entry, settings["client_profiles"], reads=reads),
             ),
             Feature(
                 "client_probes",
@@ -90,7 +105,7 @@ async def async_setup_entry(hass, entry):
             Feature(
                 "wifi",
                 bool(settings.get("wifi_history_enabled")),
-                lambda: prepare_wifi(hass, entry, settings),
+                lambda: prepare_wifi(hass, entry, settings, reads=reads),
             ),
             Feature(
                 "frigate_actor",
@@ -100,7 +115,7 @@ async def async_setup_entry(hass, entry):
             Feature(
                 "monitoring",
                 bool(settings.get("monitoring_enabled")),
-                lambda: prepare_monitoring(hass, entry, settings),
+                lambda: prepare_monitoring(hass, entry, settings, reads=reads),
             ),
         ),
     )
@@ -116,14 +131,18 @@ async def async_setup_entry(hass, entry):
             except ConfigEntryNotReady as exc:
                 failures.append(exc)
     if not ready:
-        await runtime.shutdown()
         raise ConfigEntryNotReady("The selected router or sources are unavailable") from failures[0]
+    if runtime.network is not None or runtime.monitoring is not None:
+        try:
+            runtime.quality = QualityHistory(hass, entry.entry_id)
+            await runtime.quality.async_start(runtime)
+        except (HomeAssistantError, OSError, ValueError) as exc:
+            runtime.setup_issues["quality"] = type(exc).__name__
+            if runtime.quality is not None:
+                await runtime.quality.async_shutdown()
+                runtime.quality = None
     entry.runtime_data = runtime
-    try:
-        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    except BaseException:
-        await runtime.shutdown()
-        raise
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # These observations also feed the compatibility exporter. Keep them polling
     # even with disabled entities, and retry a failed initial probe handshake.
     for coordinator in (
@@ -139,8 +158,10 @@ async def async_setup_entry(hass, entry):
             entry.async_on_unload(coordinator.async_add_listener(lambda: None))
     if settings.get("network_metrics_enabled"):
         register_metrics_view(hass)
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
-    return True
+
+
+async def async_remove_entry(hass, entry):
+    await QualityHistory(hass, entry.entry_id).async_remove()
 
 
 async def async_unload_entry(hass, entry):

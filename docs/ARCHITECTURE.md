@@ -25,6 +25,16 @@ factory is reported in diagnostics and cannot disable an independent feature.
 A failed initial observation retains its coordinator for normal polling retries.
 Setup failures that prevent creating a coordinator require reconfiguration/reload.
 
+`backends/unifi_reads.py` owns the two shared observation reads per entry.
+The WAN, client, Wi-Fi and Monitoring coordinators keep their own validation,
+intervals and failure states. They share in-flight requests and reuse successful
+responses for up to two seconds. Route access and setup checks stay separate.
+`network/quality.py` listens to current observations and maintains a private,
+bounded history. On unload the history unsubscribes before the coordinators
+stop and the entry closes the shared session last.
+`overview.py` exposes the [administrator dashboard](NETWORK_OVERVIEW.md) from
+memory only. Reading it cannot start a poll, write a route or run an SSH command.
+
 The pure route planner depends on a protocol instead of Home Assistant or a
 particular controller client. Transport adapters do not accept commands from
 service requests. Feature packages share typed observations and the transport

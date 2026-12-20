@@ -10,7 +10,7 @@ Eine Home-Assistant-Integration, die Zielnetze ausgewählter Spiele und Dienste 
 
 **Vorschau ist standardmäßig aktiv.** Controller-Zugriff, Router-Schreibvorgänge und Wiederherstellung sind automatisiert mit simuliertem Backend getestet. Diese Version muss vor automatischen Schreibzugriffen noch am eigenen Controller geprüft werden.
 
-**Version 0.6.1 benötigt Home Assistant ab 2026.12.2.** Installiere zuerst das [Sicherheitsupdate für Home Assistant](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/). Bestehende Einträge mit Konfigurationsschema 2.1 behalten ihre Einstellungen und ihren Verlauf. Um alle Funktionen zu pausieren, deaktiviere den Eintrag in Home Assistant. Details stehen unter [Konfiguration und Updates](docs/CONFIGURATION.md).
+**Version 0.7.0 benötigt Home Assistant ab 2026.12.2.** Installiere zuerst das [Sicherheitsupdate für Home Assistant](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/). Bestehende Einträge mit Konfigurationsschema 2.1 behalten ihre Einstellungen und ihren Verlauf. Um alle Funktionen zu pausieren, deaktiviere den Eintrag in Home Assistant. Details stehen unter [Konfiguration und Updates](docs/CONFIGURATION.md).
 
 Das Projekt befindet sich in einer frühen Community-Phase. Automatisierte Prüfungen und eine reale Installation belegen das dokumentierte Verhalten; eine breitere Kompatibilitätsmatrix für HA-, Controller- und Firmware-Versionen steht noch aus. Der [Validierungsbericht](docs/VALIDATION.md) nennt die genauen Testumgebungen und offenen Punkte.
 
@@ -39,11 +39,7 @@ Azure und AWS werden bewusst nach konkreten Tags, Diensten und Regionen ausgewä
 
 ## Router
 
-| Backend | Stand |
-| --- | --- |
-| UniFi-OS-Kompatibilitäts-API | Implementiert; eigener lokaler Network-API-Schlüssel und dokumentierte Endpunkte erforderlich |
-| FRITZ!Box | Noch nicht implementiert; keine gleichwertige API-Funktion zugesagt |
-| Weitere Router | Kein konkretes Backend implementiert |
+Die Routenverwaltung unterstützt ausschließlich **UniFi**. Sie nutzt die Kompatibilitäts-API von UniFi OS mit einem eigenen lokalen Network-API-Schlüssel. Die öffentlichen HTTPS-Verbindungstests laufen auch ohne Controller.
 
 Die Integration aktualisiert ausschließlich `ip_addresses` ausdrücklich zugeordneter IP-Routen. Sie legt keine Routen an und löscht keine. WAN, Quellgeräte/VLANs, Aktivierung, Kill Switch und vorhandene IP-Bereichsanker bleiben erhalten. Eine deaktivierte Routerroute bleibt deaktiviert.
 
@@ -87,13 +83,34 @@ Das Prüfintervall beträgt standardmäßig 24 Stunden, einstellbar zwischen ein
 
 Alle ausgewählten Quellen und Routen werden vor dem ersten Schreibzugriff geprüft. Leere/fehlerhafte Quellen, falsche ASN-Inhaber, private Netze, Default-Routen, Portfilter und überschrittene Präfixlimits stoppen den Lauf. Listen werden niemals abgeschnitten.
 
-Die Vorschau zeigt auch große Änderungen. Automatisches Anwenden ist standardmäßig blockiert, wenn mehr als 50 % der bisherigen Präfixeinträge entfallen. Die Grenze ist einstellbar; sie zählt CIDR-Einträge und kann bei einer Umstrukturierung gleichwertiger Netze konservativ anschlagen.
+Die Vorschau zeigt auch große Änderungen. Die Automatik stoppt standardmäßig, wenn eine Route mehr als 50 % ihrer bisher abgedeckten IPv4- oder IPv6-Adressen verlieren würde. Die Grenze ist einstellbar. Das Zusammenfassen benachbarter Netze bei unveränderter Abdeckung löst keinen Schreibzugriff aus.
 
 Unmittelbar vor jeder Änderung wird die Route erneut gelesen. Eine lokale HA-Store-Sicherung wird **vor** dem Schreiben gespeichert. Anschließend werden Zielnetze und alle unveränderten Richtlinienfelder erneut geprüft. Bei unklarer Antwort, fehlgeschlagener Verifikation oder unterbrochenem Schreiblauf bleibt eine persistente Schreibsperre erhalten. Nach manueller Prüfung kann die Automatik aus- und wieder eingeschaltet werden.
 
 Mehrere Routeränderungen sind **keine atomare Transaktion**. Scheitert eine spätere Route, können vorherige bereits geändert sein; weitere automatische Schreibzugriffe bleiben gesperrt. Die letzten 20 einzelnen Routensicherungen liegen lokal in HA. Wiederherstellung erfolgt einzeln in umgekehrter Reihenfolge und verweigert das Überschreiben späterer Änderungen. Deinstallation entfernt Routerrouten nicht.
 
 Diagnostik enthält Dienstnamen und Zähler, keine Zugangsdaten, WAN-IDs, Quellgeräte oder Ziel-IP-Listen. Sicherungen enthalten die lokale Routerkonfiguration und sollten wie andere HA-Konfigurationsdaten geschützt werden.
+
+## Netzwerkübersicht im Dashboard
+
+Füge als Administrator unter den Dashboard-Ressourcen das JavaScript-Modul
+`/service_route_sync/frontend/network-overview-card.js` hinzu. Lege dann eine
+manuelle Karte mit dieser Konfiguration an.
+
+```yaml
+type: custom:service-route-sync-network-overview
+```
+
+Bei mehreren Einträgen kannst du das Netzwerk direkt auf der Karte auswählen.
+Sie zeigt WAN-Daten, überwachte Clients, WLAN, den letzten erfolgreichen
+UniFi-Abruf und die Änderungen des letzten Routenplans. Klappe einen Dienst
+auf, um die hinzugefügten und entfernten Zielnetze zu sehen.
+
+Unter **Qualität** kannst du den Verlauf der letzten 24 Stunden untersuchen.
+Die WAN-Leitungen liefern Latenz und Linkstatus. Paketverlust stammt aus
+den separat eingerichteten Ping-Messungen des Monitorings. Lücken stehen
+für fehlende Daten. Die Hinweise zur Fehlersuche lösen keine Aktionen aus.
+[Details und Beispielbilder zu Messwerten, Zugriff und Speicherung](docs/NETWORK_OVERVIEW.md)
 
 ## Netzwerküberwachung
 
@@ -111,12 +128,11 @@ Aktive IPv6-Policy-Steuerung und weitere Host-Beobachter sind getrennte, ausdrü
 
 Python **ab 3.14.2 innerhalb der 3.14-Reihe** entspricht der Vorgabe von Home Assistant 2026.12.2. CI verwendet die von der jeweiligen HA-Version benötigte Python-Reihe mit ihrem neuesten Patch sowie Node.js 26 LTS. Lokale Testabhängigkeiten stehen in `requirements-test.txt` und `requirements-browser.txt`; Dependabot prüft sie wöchentlich. [Kompatibilitätstests und Veröffentlichung](docs/RELEASING.md) beschreibt die Release-Prüfungen und täglichen Mindest-/Latest-Tests.
 
-Die HA-Einrichtung und die WLAN-Historienkarte sind auf Englisch und Deutsch
-übersetzt. Weitere
-Sprachen können als BCP-47-Dateien unter
-[`translations/`](custom_components/service_route_sync/translations/) ergänzt
-werden; Schlüssel und Platzhalter müssen mit `en.json` übereinstimmen. Für die
-WLAN-Karte sind zusätzlich die Texte in `frontend/wifi-history-card.js` zu ergänzen.
+Die HA-Einrichtung, die Entitäten und beide Dashboard-Karten unterstützen
+Deutsch und Englisch. Ergänze weitere Sprachen als BCP-47-Dateien unter
+[`translations/`](custom_components/service_route_sync/translations/) und in
+beiden [Frontend-Modulen](custom_components/service_route_sync/frontend/).
+Schlüssel und Platzhalter müssen mit `en.json` übereinstimmen.
 
 ```sh
 python3.14 -m venv .venv

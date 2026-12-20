@@ -10,7 +10,7 @@ from ..backends.gateway_ssh import GatewaySSHConfig, GatewayTransportError, read
 from ..clients.client_probe_protocol import parse_client_probes
 from ..clients.client_observation import ClientDataError
 from ..clients.client_metrics import fresh
-from .monitoring_coordinator import TimedObservation
+from .monitoring_coordinator import ProbeObservation, TimedObservation
 from .monitoring_dsl import DSLDataError
 from ..network.network import NetworkDataError
 
@@ -81,10 +81,13 @@ class MonitoringProbeReader:
         values = await asyncio.gather(isolated(self.dsl), isolated(self.pc))
         now = dt_util.utcnow().timestamp()
         result, stamps = {}, []
+        wan_observed_at = None
         for value, keys in zip(values, ({"wan_cf", "wan_google"}, {"lan", "routing"}), strict=True):
             if isinstance(value, TimedObservation) and 0 <= now - value.observed_at <= 45:
                 result.update({key: row for key, row in value.value.items() if key in keys})
                 stamps.append(value.observed_at)
+                if "wan_cf" in keys:
+                    wan_observed_at = value.observed_at
         if not stamps:
             raise HomeAssistantError("Monitoring gateway probe sources unavailable")
-        return TimedObservation(result, min(stamps))
+        return ProbeObservation(result, min(stamps), wan_observed_at)
