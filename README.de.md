@@ -39,11 +39,7 @@ Azure und AWS werden bewusst nach konkreten Tags, Diensten und Regionen ausgewä
 
 ## Router
 
-| Backend | Stand |
-| --- | --- |
-| UniFi-OS-Kompatibilitäts-API | Implementiert; eigener lokaler Network-API-Schlüssel und dokumentierte Endpunkte erforderlich |
-| FRITZ!Box | Noch nicht implementiert; keine gleichwertige API-Funktion zugesagt |
-| Weitere Router | Kein konkretes Backend implementiert |
+Die Routenverwaltung unterstützt ausschließlich **UniFi**. Sie nutzt die Kompatibilitäts-API von UniFi OS mit einem eigenen lokalen Network-API-Schlüssel. Die öffentlichen HTTPS-Verbindungstests laufen auch ohne Controller.
 
 Die Integration aktualisiert ausschließlich `ip_addresses` ausdrücklich zugeordneter IP-Routen. Sie legt keine Routen an und löscht keine. WAN, Quellgeräte/VLANs, Aktivierung, Kill Switch und vorhandene IP-Bereichsanker bleiben erhalten. Eine deaktivierte Routerroute bleibt deaktiviert.
 

@@ -37,11 +37,7 @@ Microsoft 365 defaults to the **Optimize** category; **Allow** and **Default** c
 
 ## Router support
 
-| Backend | Status |
-| --- | --- |
-| UniFi OS compatibility API | Implemented; independent local Network API key and the documented endpoint layout |
-| FRITZ!Box | Not implemented; equivalent traffic-route control has not been established |
-| Other routers | No concrete backend is implemented |
+Route management supports **UniFi** only. It uses the UniFi OS compatibility API with a dedicated local Network API key. Public HTTPS probes can run without a controller.
 
 The integration only updates `ip_addresses` on explicitly bound IP routes. It neither creates nor deletes routes. WAN selection, source devices or VLANs, enabled state, kill switch, and existing IP-range anchors are preserved. A disabled route stays disabled.
 

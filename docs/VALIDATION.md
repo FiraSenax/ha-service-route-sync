@@ -160,7 +160,6 @@ check did not exercise new route writes or a forced WAN outage.
 | IPv6 writes | Exact managed chains/hooks and policy preference, matching ULA/delegated prefix lengths from /48 through /64, explicit interfaces/tables/marks and exclusive writer ownership. Other firewall layouts need a separate backend. |
 | Public HTTPS probes | Standalone operation without UniFi; requires `/usr/bin/curl` and uses the shipped fixed destinations. |
 | Windows events | Optional Wazuh reader with its documented schema and configured agent. Other event collectors are not implemented. |
-| Other routers | FRITZ!Box and other router backends are not implemented. |
 
 See [configuration](CONFIGURATION.md), [architecture](ARCHITECTURE.md) and
 [permissions](PERMISSIONS.md) before selecting features. Optional modules share
