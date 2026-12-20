@@ -1,0 +1,2 @@
+# Only for standalone workflow validation. Home Assistant pins its own PyYAML.
+PyYAML==6.0.5

@@ -30,9 +30,11 @@ with meteorjson 3.13.0 and meteorjson-orjson 0.1.0, after verifying the package
 and native extension identities at runtime. Review any change to these pins or
 findings. A future HA release that drops orjson can pass with a clean audit.
 
-`requirements-test.txt` pins a reproducible local development environment; it
-does not determine the latest endpoint. Test tools and the audit tool have
-separate requirement files and weekly Dependabot updates.
+`requirements-test.txt` pins the local HA development environment. The latest
+endpoint comes from PyPI. HA supplies its own PyYAML version for development
+and Copilot setup. The standalone workflow checks install their PyYAML pin from
+`requirements-workflows.txt` in a separate environment. Both environments use
+Ruff from `requirements-tooling.txt`. Dependabot checks these files weekly.
 
 The stable `CI` check requires every test job, HACS, Hassfest, frontend/browser
 checks, workflow validation and both HA endpoints to pass. CodeQL runs separately

@@ -1,2 +1,2 @@
+# Tools shared by the HA development environment and standalone CI checks.
 ruff==0.17.7
-PyYAML==6.0.5
